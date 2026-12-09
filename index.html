@@ -1,0 +1,2768 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>初中科學《電的使用》微觀物理模擬器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"Inter"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html {
+      font-size: 17.5px;
+      scroll-behavior: smooth;
+    }
+    body {
+      background-color: #090d16;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+    /* 自訂滑桿樣式，方便觸控與課堂操作 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 12px;
+      border-radius: 999px;
+      background: #1e293b;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      border-radius: 1rem;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #11192e 0%, #070b14 100%);
+      border: 2px solid #1e293b;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-sky-500 selection:text-white">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-40 backdrop-blur-md shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-2xl shadow-md shadow-sky-500/20 shrink-0">
+          ⚡
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="header-badge" class="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">
+              香港初中科學・單元 8
+            </span>
+            <h1 id="header-title" class="text-xl sm:text-2xl font-black text-white tracking-tight">
+              《電的使用》微觀物理模擬器
+            </h1>
+          </div>
+          <p id="header-sub" class="text-sm text-slate-400 mt-0.5">由原子內部粒子出發，探索自由電子、電流、電壓與電阻的微觀本質</p>
+        </div>
+      </div>
+
+      <!-- 四大分頁切換鈕與中英文切換按鈕 -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+        <nav class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2" aria-label="模擬器分頁">
+          <button onclick="switchTab(1)" id="tab-btn-1" class="tab-btn px-3.5 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all flex items-center justify-center gap-1.5 bg-sky-600 text-white shadow-lg shadow-sky-600/30">
+            <span>⚛️</span><span id="nav-t1">1. 原子結構</span>
+          </button>
+          <button onclick="switchTab(2)" id="tab-btn-2" class="tab-btn px-3.5 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all flex items-center justify-center gap-1.5 bg-slate-800 text-slate-300 hover:bg-slate-700">
+            <span>⚡</span><span id="nav-t2">2. 自由電子與導體</span>
+          </button>
+          <button onclick="switchTab(3)" id="tab-btn-3" class="tab-btn px-3.5 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all flex items-center justify-center gap-1.5 bg-slate-800 text-slate-300 hover:bg-slate-700">
+            <span>🔋</span><span id="nav-t3">3. 電壓・電流・電阻</span>
+          </button>
+          <button onclick="switchTab(4)" id="tab-btn-4" class="tab-btn px-3.5 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all flex items-center justify-center gap-1.5 bg-slate-800 text-slate-300 hover:bg-slate-700">
+            <span>🎯</span><span id="nav-t4">4. 互動概念挑戰</span>
+          </button>
+        </nav>
+
+        <!-- 右上角中英文切換按鈕 -->
+        <button onclick="toggleLanguage()" id="lang-toggle-btn" class="px-3.5 py-2.5 rounded-xl font-black text-sm bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-2 border-amber-400/60 transition flex items-center justify-center gap-1.5 shrink-0 shadow">
+          <span>🌐</span><span id="lang-btn-text">English</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- ========================================================= -->
+    <!-- 分頁 1：原子結構（質子・中子・電子） -->
+    <!-- ========================================================= -->
+    <section id="tab-panel-1" class="space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4 mb-5">
+          <div>
+            <h2 id="p1-heading" class="text-2xl font-black text-white flex items-center gap-2">
+              <span class="text-sky-400">⚛️</span> 原子結構模型（質子・中子・電子）
+            </h2>
+            <p id="p1-sub" class="text-slate-300 mt-1">所有物質都由微小的<strong class="text-amber-300">原子</strong>組成。切換不同元素，觀察中心<strong class="text-rose-400">原子核</strong>與外圍<strong class="text-sky-400">電子</strong>的分佈。</p>
+          </div>
+
+          <!-- 元素選擇按鈕 -->
+          <div class="flex flex-wrap gap-2">
+            <button onclick="selectElement('H')" id="el-btn-H" class="el-btn px-3.5 py-2 rounded-xl font-bold border-2 border-sky-400 bg-sky-500/20 text-white transition">
+              <span id="el-label-H">氫 H</span> <span class="text-xs block font-normal text-sky-200">1p 0n 1e</span>
+            </button>
+            <button onclick="selectElement('He')" id="el-btn-He" class="el-btn px-3.5 py-2 rounded-xl font-bold border-2 border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500 transition">
+              <span id="el-label-He">氦 He</span> <span class="text-xs block font-normal text-slate-400">2p 2n 2e</span>
+            </button>
+            <button onclick="selectElement('C')" id="el-btn-C" class="el-btn px-3.5 py-2 rounded-xl font-bold border-2 border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500 transition">
+              <span id="el-label-C">碳 C</span> <span class="text-xs block font-normal text-slate-400">6p 6n 6e</span>
+            </button>
+            <button onclick="selectElement('Cu')" id="el-btn-Cu" class="el-btn px-3.5 py-2 rounded-xl font-bold border-2 border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500 transition">
+              <span id="el-label-Cu">銅 Cu（金屬導體）</span> <span class="text-xs block font-normal text-amber-300">29p 35n 29e</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- 左側互動畫布（支援 2D 平面 + 3D 立體雙視圖） -->
+          <div class="lg:col-span-7 space-y-3">
+            <!-- 視圖模式切換列 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/80 border border-slate-800 p-2.5 rounded-xl">
+              <div class="flex flex-wrap gap-1.5" role="group" aria-label="原子視圖模式切換">
+                <button onclick="setAtomViewMode('dual')" id="view-btn-dual" class="px-3.5 py-2 rounded-lg font-bold text-sm bg-sky-600 text-white shadow shadow-sky-600/30 transition">
+                  🌓 雙視圖並排（2D 平面 + 3D 立體）
+                </button>
+                <button onclick="setAtomViewMode('2d')" id="view-btn-2d" class="px-3.5 py-2 rounded-lg font-bold text-sm bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                  ⭕ 僅顯示 2D 平面軌道圖
+                </button>
+                <button onclick="setAtomViewMode('3d')" id="view-btn-3d" class="px-3.5 py-2 rounded-lg font-bold text-sm bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                  🌐 僅顯示 3D 立體原子模型
+                </button>
+              </div>
+              <span id="drag-3d-hint" class="text-xs font-bold text-amber-300 px-2">💡 3D 視圖可用滑鼠／手指拖曳旋轉</span>
+            </div>
+
+            <div class="canvas-container h-[440px] sm:h-[500px]" id="atom-canvas-wrap">
+              <canvas id="atomCanvas" class="cursor-grab active:cursor-grabbing"></canvas>
+
+              <!-- 左上角元素資訊浮標 -->
+              <div class="absolute top-3 left-3 bg-slate-950/85 backdrop-blur-md border border-slate-700/80 rounded-xl px-4 py-2.5 pointer-events-none z-10">
+                <div class="flex items-baseline gap-2">
+                  <span id="atom-symbol" class="text-3xl font-black text-sky-400">H</span>
+                  <span id="atom-name" class="text-lg font-bold text-white">氫原子 (Hydrogen)</span>
+                </div>
+                <p id="atom-summary" class="text-sm text-slate-300 mt-0.5">1 粒質子、0 粒中子、1 粒電子（整體呈電中性）</p>
+              </div>
+
+              <!-- 比例尺度比喻提示覆蓋層 -->
+              <div id="scale-overlay" class="hidden absolute inset-0 bg-slate-950/92 backdrop-blur-md p-6 flex flex-col justify-center items-center text-center z-20">
+                <div class="max-w-lg space-y-4">
+                  <div class="text-5xl">🏟️ ➔ 🫛</div>
+                  <h3 id="scale-title" class="text-2xl font-black text-amber-300">課本比例尺度比喻（科學視角）</h3>
+                  <p id="scale-desc" class="text-lg text-slate-200 leading-relaxed">
+                    為了方便課堂觀察，畫布中的原子核被放大了數萬倍！<br/>
+                    實際上，如果把一顆原子放大到一個<strong class="text-emerald-400">標準足球場</strong>那麼大，位於正中央的<strong class="text-rose-400">原子核</strong>只有球場中央的<strong class="text-amber-300">一粒豆</strong>般大，其餘絕大部分都是空曠的空間！
+                  </p>
+                  <button onclick="toggleScaleModal(false)" id="scale-back-btn" class="px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold shadow-lg">
+                    返回原子結構模型
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 畫布下方互動控制按鈕與速度滑桿 -->
+            <div class="bg-slate-950/70 border border-slate-800 p-3.5 rounded-xl space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap gap-2">
+                  <button onclick="toggleAtomOrbits()" id="btn-atom-orbits" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold text-sm border border-slate-700 transition">
+                    ⭕ 隱藏軌道線
+                  </button>
+                  <button onclick="toggleAtomPause()" id="btn-atom-pause" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 font-bold text-sm border border-slate-700 transition">
+                    ⏸️ 暫停運動
+                  </button>
+                  <button onclick="toggleAtomAutoRotate()" id="btn-atom-autorotate" class="px-3.5 py-2 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/40 text-indigo-200 font-bold text-sm border border-indigo-500/50 transition">
+                    🔄 3D 自動旋轉：開
+                  </button>
+                  <button onclick="resetAtom3DAngle()" id="btn-atom-reset3d" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm border border-slate-700 transition">
+                    🧭 重設 3D 角度
+                  </button>
+                </div>
+                <button onclick="toggleScaleModal(true)" id="btn-scale-modal" class="px-4 py-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold text-sm border border-amber-500/40 transition">
+                  🏟️ 「足球場與豆」比例比喻
+                </button>
+              </div>
+
+              <!-- 電子運行速度控制 -->
+              <div class="flex items-center gap-3 pt-1 border-t border-slate-800/80">
+                <label for="atom-speed-slider" id="atom-speed-label" class="text-sm font-bold text-slate-300 shrink-0">⚡ 電子運行速度：</label>
+                <input type="range" id="atom-speed-slider" min="0.2" max="2.5" step="0.1" value="1.0" oninput="updateAtomSpeed(this.value)" class="w-full" />
+                <span id="atom-speed-val" class="text-sm font-bold text-sky-300 w-14 text-right shrink-0">1.0x</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右側粒子性質點擊詳情與對照表 -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-4">
+              <h3 id="p-inspect-heading" class="text-lg font-black text-white mb-2.5">🔍 點擊查看原子內部粒子性質</h3>
+              <div class="grid grid-cols-2 gap-2.5 mb-3">
+                <button onclick="selectParticleInfo('nucleus')" id="p-card-nucleus" class="p-card text-left p-3 rounded-xl border-2 border-amber-400 bg-amber-500/15 transition">
+                  <div id="pc-nuc-t" class="font-black text-amber-300 text-base">⚛️ 原子核 (Nucleus)</div>
+                  <div id="pc-nuc-s" class="text-xs text-slate-300 mt-0.5">位於原子正中央・帶正電</div>
+                </button>
+                <button onclick="selectParticleInfo('proton')" id="p-card-proton" class="p-card text-left p-3 rounded-xl border-2 border-slate-800 bg-slate-900 hover:border-rose-500/50 transition">
+                  <div id="pc-pro-t" class="font-black text-rose-400 text-base">🔴 質子 (Proton, +)</div>
+                  <div id="pc-pro-s" class="text-xs text-slate-300 mt-0.5">在原子核內・帶正電荷</div>
+                </button>
+                <button onclick="selectParticleInfo('neutron')" id="p-card-neutron" class="p-card text-left p-3 rounded-xl border-2 border-slate-800 bg-slate-900 hover:border-slate-400/50 transition">
+                  <div id="pc-neu-t" class="font-black text-slate-300 text-base">⚪ 中子 (Neutron, 0)</div>
+                  <div id="pc-neu-s" class="text-xs text-slate-300 mt-0.5">在原子核內・不帶電荷</div>
+                </button>
+                <button onclick="selectParticleInfo('electron')" id="p-card-electron" class="p-card text-left p-3 rounded-xl border-2 border-slate-800 bg-slate-900 hover:border-sky-500/50 transition">
+                  <div id="pc-ele-t" class="font-black text-sky-400 text-base">🔵 電子 (Electron, -)</div>
+                  <div id="pc-ele-s" class="text-xs text-slate-300 mt-0.5">在核外軌道運行・帶負電</div>
+                </button>
+              </div>
+
+              <!-- 動態粒子詳細解說框 -->
+              <div id="particle-detail-box" class="bg-slate-900 border border-slate-700 rounded-xl p-4 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span id="pd-title" class="text-lg font-black text-amber-300">原子核 (Nucleus)</span>
+                  <span id="pd-charge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">整體帶正電</span>
+                </div>
+                <p id="pd-desc" class="text-sm text-slate-200 leading-relaxed">
+                  位於原子的正中央，由帶正電的質子和不帶電的中子緊密結合而成（氫原子核只有 1 粒質子）。原子核集中了原子絕大部分的質量，對核外帶負電的電子產生靜電吸引力。
+                </p>
+              </div>
+            </div>
+
+            <!-- 結構對照表 -->
+            <div class="bg-slate-950/70 border border-slate-800 rounded-2xl overflow-hidden">
+              <div id="p-table-title" class="px-4 py-2.5 bg-slate-800/70 font-bold text-white text-sm">
+                📋 原子粒子結構對照表
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr id="p-table-head" class="border-b border-slate-800 text-slate-400">
+                      <th class="py-2.5 px-3">粒子</th>
+                      <th class="py-2.5 px-3">位置</th>
+                      <th class="py-2.5 px-3">電荷</th>
+                      <th class="py-2.5 px-3">與電學的關係</th>
+                    </tr>
+                  </thead>
+                  <tbody id="p-table-body" class="divide-y divide-slate-800/80 text-slate-200">
+                    <tr>
+                      <td class="py-2.5 px-3 font-bold text-rose-400">質子 (+)</td>
+                      <td class="py-2.5 px-3">原子核內</td>
+                      <td class="py-2.5 px-3 text-rose-300 font-bold">正電 (+)</td>
+                      <td class="py-2.5 px-3">固定在晶格中，不能自由移動</td>
+                    </tr>
+                    <tr>
+                      <td class="py-2.5 px-3 font-bold text-slate-300">中子 (0)</td>
+                      <td class="py-2.5 px-3">原子核內</td>
+                      <td class="py-2.5 px-3 text-slate-400 font-bold">不帶電 (0)</td>
+                      <td class="py-2.5 px-3">穩定原子核，不帶電荷</td>
+                    </tr>
+                    <tr class="bg-sky-950/25">
+                      <td class="py-2.5 px-3 font-bold text-sky-400">電子 (-)</td>
+                      <td class="py-2.5 px-3">核外軌道</td>
+                      <td class="py-2.5 px-3 text-sky-300 font-bold">負電 (-)</td>
+                      <td class="py-2.5 px-3 text-amber-300 font-medium">最外層電子可擺脫束縛成為<strong>自由電子</strong>！</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 分頁 2：自由電子與導體 -->
+    <!-- ========================================================= -->
+    <section id="tab-panel-2" class="hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-4 mb-5">
+          <div>
+            <h2 id="p2-heading" class="text-2xl font-black text-white flex items-center gap-2">
+              <span class="text-amber-400">⚡</span> 自由電子與導體・絕緣體的微觀分別
+            </h2>
+            <p id="p2-sub" class="text-slate-300 mt-1">觀察不同物料中<strong class="text-sky-400">自由電子</strong>的多寡，以及接通電池前後的移動方向。</p>
+          </div>
+
+          <!-- 物料切換 -->
+          <div class="flex flex-wrap gap-2">
+            <button onclick="setMaterial('copper')" id="mat-btn-copper" class="mat-btn px-4 py-2.5 rounded-xl font-bold border-2 border-amber-400 bg-amber-500/20 text-white transition">
+              🟠 銅（優良導電體）
+            </button>
+            <button onclick="setMaterial('graphite')" id="mat-btn-graphite" class="mat-btn px-4 py-2.5 rounded-xl font-bold border-2 border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500 transition">
+              ⚫ 石墨（較弱導電體）
+            </button>
+            <button onclick="setMaterial('plastic')" id="mat-btn-plastic" class="mat-btn px-4 py-2.5 rounded-xl font-bold border-2 border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500 transition">
+              🔵 塑膠／玻璃（絕緣體）
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- 微觀晶格畫布 -->
+          <div class="lg:col-span-8 space-y-3">
+            <div class="canvas-container h-[420px] sm:h-[460px]">
+              <canvas id="latticeCanvas"></canvas>
+
+              <!-- 電池正負極標示 -->
+              <div id="battery-poles-banner" class="hidden absolute inset-x-0 top-3 px-4 flex justify-between items-center pointer-events-none">
+                <div id="bat-neg-label" class="px-3.5 py-1.5 rounded-xl bg-sky-600/90 text-white font-black text-base shadow-lg border border-sky-300">
+                  ➖ 電池負極（排斥電子）
+                </div>
+                <div id="bat-mid-label" class="px-4 py-1.5 rounded-xl bg-slate-950/90 text-amber-300 font-bold text-sm border border-amber-400/50">
+                  自由電子受電池驅動：由負極 ➔ 移向正極
+                </div>
+                <div id="bat-pos-label" class="px-3.5 py-1.5 rounded-xl bg-rose-600/90 text-white font-black text-base shadow-lg border border-rose-300">
+                  ➕ 電池正極（吸引電子）
+                </div>
+              </div>
+
+              <!-- 未接電池提示 -->
+              <div id="no-battery-banner" class="absolute inset-x-0 top-3 flex justify-center pointer-events-none">
+                <div id="no-bat-label" class="px-4 py-1.5 rounded-xl bg-slate-950/85 text-slate-200 font-bold text-sm border border-slate-700">
+                  未接通電池：自由電子朝各方向隨意亂動，沒有淨流動（電流 = 0 A）
+                </div>
+              </div>
+            </div>
+
+            <!-- 圖例說明列 -->
+            <div class="flex flex-wrap items-center gap-4 bg-slate-950/70 border border-slate-800 px-4 py-3 rounded-xl text-sm">
+              <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-rose-500/80 border-2 border-rose-300 inline-flex items-center justify-center text-xs font-black text-white">+</span>
+                <span id="leg-nucleus" class="text-slate-200">帶正電原子核（在固定位置振動）</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded-full bg-sky-400 shadow shadow-sky-400 inline-block"></span>
+                <span id="leg-free" class="text-sky-300 font-bold">自由電子（可擺脫束縛自由移動）</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded-full bg-indigo-400/70 border border-indigo-200 inline-block"></span>
+                <span id="leg-bound" class="text-slate-300">束縛電子（緊緊繞原子核轉動）</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右側控制面板與原理解說 -->
+          <div class="lg:col-span-4 space-y-4">
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-4">
+              <h3 id="lat-ctrl-title" class="text-lg font-black text-white">🎛️ 微觀條件控制</h3>
+
+              <!-- 外加電池開關 -->
+              <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-between gap-3">
+                <div>
+                  <div id="lat-bat-title" class="font-bold text-white text-base">🔋 接通電池（外加電場）</div>
+                  <div id="lat-bat-sub" class="text-xs text-slate-400">提供能量驅動自由電子定向移動</div>
+                </div>
+                <button onclick="toggleLatticeBattery()" id="btn-lattice-battery" class="px-4 py-2.5 rounded-xl font-black text-sm bg-slate-700 text-slate-200 hover:bg-slate-600 transition shrink-0">
+                  已斷開 (OFF)
+                </button>
+              </div>
+
+              <!-- 溫度/熱能滑桿 -->
+              <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-700 space-y-2">
+                <div class="flex justify-between items-center">
+                  <label for="temp-slider" id="lat-temp-label" class="font-bold text-white text-base">🌡️ 溫度／熱能大小</label>
+                  <span id="temp-val" class="px-2.5 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 font-bold text-sm">室溫 (25°C)</span>
+                </div>
+                <input type="range" id="temp-slider" min="1" max="5" step="1" value="2" oninput="updateLatticeTemp(this.value)" class="w-full" />
+                <p id="lat-temp-sub" class="text-xs text-slate-400">溫度愈高，原子核振動愈劇烈，電子亂動速度亦加快。</p>
+              </div>
+
+              <!-- 撞擊擊出自由電子按鈕 -->
+              <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-700 space-y-2">
+                <button onclick="knockOutElectron()" id="btn-knockout" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-black text-base shadow-lg shadow-sky-600/25 transition active:scale-[0.99]">
+                  💥 施加高能量撞擊，擊出自由電子！
+                </button>
+                <p id="lat-knock-sub" class="text-xs text-slate-400">模擬高電壓或高熱把原本束縛在原子核外的電子撞擊成自由電子。</p>
+              </div>
+            </div>
+
+            <!-- 當前物料科學分析卡片 -->
+            <div id="material-info-card" class="bg-amber-950/30 border border-amber-500/40 rounded-2xl p-4 space-y-2">
+              <h4 id="mat-title" class="text-lg font-black text-amber-300">🟠 銅（優良導電體）</h4>
+              <p id="mat-desc" class="text-sm text-slate-200 leading-relaxed">
+                銅原子的最外層電子受原子核的吸引力較弱，容易擺脫束縛成為<strong>自由電子</strong>。金屬銅內含有海量自由電子，只要接通電池，自由電子便會向正極定向流動，形成顯著電流。
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 分頁 3：電壓・電流・電阻實驗室（課本定義） -->
+    <!-- ========================================================= -->
+    <section id="tab-panel-3" class="hidden space-y-6">
+
+      <!-- 頂部三張香港初中科學課本標準定義卡片 -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- 卡片 1：電流 -->
+        <div class="bg-slate-900 border-2 border-sky-500/40 rounded-2xl p-5 shadow-lg flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span id="def1-badge" class="px-3 py-1 rounded-lg bg-sky-500/20 text-sky-300 font-black text-sm">課本定義 1</span>
+              <span id="def1-meta" class="text-sm font-bold text-slate-400">符號：<strong class="text-white">I</strong> ｜ 單位：<strong class="text-sky-300">安培 (A)</strong></span>
+            </div>
+            <h3 id="def1-title" class="text-xl font-black text-sky-400 mb-2">電流 (Electric Current)</h3>
+            <p id="def1-desc" class="text-base text-slate-200 leading-relaxed">
+              <strong class="text-white">電的流動稱為電流。</strong>在金屬中，自由電子受電池驅動由<strong class="text-sky-300">負極往正極</strong>流動，形成電流（傳統電流方向則規定由<strong class="text-amber-300">正極往負極</strong>）。
+            </p>
+          </div>
+          <div id="def1-foot" class="mt-3 pt-3 border-t border-slate-800 text-sm text-slate-300">
+            📏 量度儀器：<strong class="text-sky-300">安培計 (Ammeter)</strong>（串聯連接）
+          </div>
+        </div>
+
+        <!-- 卡片 2：電壓 -->
+        <div class="bg-slate-900 border-2 border-amber-500/40 rounded-2xl p-5 shadow-lg flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span id="def2-badge" class="px-3 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-black text-sm">課本定義 2</span>
+              <span id="def2-meta" class="text-sm font-bold text-slate-400">符號：<strong class="text-white">V</strong> ｜ 單位：<strong class="text-amber-300">伏特 (V)</strong></span>
+            </div>
+            <h3 id="def2-title" class="text-xl font-black text-amber-400 mb-2">電壓 (Voltage)</h3>
+            <p id="def2-desc" class="text-base text-slate-200 leading-relaxed">
+              代表電源（例如電池）提供給自由電子的<strong class="text-white">能量</strong>，亦可視為使自由電子在電路中流動的<strong class="text-amber-300">「驅動力」</strong>。電源的電壓愈高，電路中的電流便愈大。
+            </p>
+          </div>
+          <div id="def2-foot" class="mt-3 pt-3 border-t border-slate-800 text-sm text-slate-300">
+            📏 量度儀器：<strong class="text-amber-300">伏特計 (Voltmeter)</strong>（並聯連接）
+          </div>
+        </div>
+
+        <!-- 卡片 3：電阻 -->
+        <div class="bg-slate-900 border-2 border-rose-500/40 rounded-2xl p-5 shadow-lg flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span id="def3-badge" class="px-3 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-black text-sm">課本定義 3</span>
+              <span id="def3-meta" class="text-sm font-bold text-slate-400">符號：<strong class="text-white">R</strong> ｜ 單位：<strong class="text-rose-300">歐姆 (Ω)</strong></span>
+            </div>
+            <h3 id="def3-title" class="text-xl font-black text-rose-400 mb-2">電阻 (Resistance)</h3>
+            <p id="def3-desc" class="text-base text-slate-200 leading-relaxed">
+              <strong class="text-white">物料對電流通過的阻礙能力</strong>（微觀上由自由電子與原子碰撞所致）。電阻愈大，電流愈小；導線<strong class="text-rose-300">愈幼、愈長</strong>，電阻愈大。
+            </p>
+          </div>
+          <div id="def3-foot" class="mt-3 pt-3 border-t border-slate-800 text-sm text-slate-300">
+            📐 歐姆定律關係：<strong class="text-emerald-300">電流 I = 電壓 V ÷ 電阻 R</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- 互動實驗室主體 -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <div>
+            <h2 id="p3-heading" class="text-2xl font-black text-white">🔬 導線微觀碰撞與電路即時實驗室</h2>
+            <p id="p3-sub" class="text-slate-300 text-sm sm:text-base">調節電壓與電阻，同時觀察<strong class="text-sky-300">微觀導線內電子碰撞發熱</strong>與<strong class="text-amber-300">宏觀電路儀表讀數及燈泡亮度</strong>！</p>
+          </div>
+
+          <!-- 方向顯示與慢動作控制 -->
+          <div class="flex flex-wrap gap-2">
+            <button onclick="toggleCurrentDirMode()" id="btn-dir-mode" class="px-3.5 py-2 rounded-xl bg-sky-600/25 border border-sky-500 text-sky-200 font-bold text-sm hover:bg-sky-600/35 transition">
+              🔵 顯示：自由電子流向 (負 ➔ 正)
+            </button>
+            <button onclick="toggleLabSlowMo()" id="btn-lab-slow" class="px-3.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-bold text-sm hover:bg-slate-700 transition">
+              🐢 慢動作觀察碰撞：關
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- 左側：微觀導線 + 宏觀電路雙視圖畫布 -->
+          <div class="lg:col-span-8 space-y-4">
+            <div class="canvas-container h-[440px] sm:h-[480px]">
+              <canvas id="labCanvas"></canvas>
+            </div>
+
+            <!-- 即時儀表板讀數列 -->
+            <div class="grid grid-cols-3 gap-3">
+              <div class="bg-slate-950 border border-amber-500/40 rounded-xl p-3.5 text-center">
+                <div id="ro-v-label" class="text-xs sm:text-sm font-bold text-amber-300">伏特計讀數 (電壓 V)</div>
+                <div id="readout-v" class="text-2xl sm:text-3xl font-black text-white mt-1">6.0 V</div>
+              </div>
+              <div class="bg-slate-950 border border-rose-500/40 rounded-xl p-3.5 text-center">
+                <div id="ro-r-label" class="text-xs sm:text-sm font-bold text-rose-300">導線電阻 (R)</div>
+                <div id="readout-r" class="text-2xl sm:text-3xl font-black text-white mt-1">3.0 Ω</div>
+              </div>
+              <div class="bg-slate-950 border border-sky-500/40 rounded-xl p-3.5 text-center">
+                <div id="ro-i-label" class="text-xs sm:text-sm font-bold text-sky-300">安培計讀數 (電流 I)</div>
+                <div id="readout-i" class="text-2xl sm:text-3xl font-black text-sky-400 mt-1">2.00 A</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右側：實驗參數控制面板 -->
+          <div class="lg:col-span-4 space-y-4">
+            <!-- 電壓調節 -->
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+              <div class="flex justify-between items-center">
+                <label for="lab-v-slider" id="ctrl-v-title" class="font-black text-amber-300 text-base">🔋 電池電壓 (V)</label>
+                <span id="lab-v-label" class="px-2.5 py-0.5 rounded-lg bg-amber-500/20 text-amber-200 font-bold text-sm">6.0 V (4節電池)</span>
+              </div>
+              <input type="range" id="lab-v-slider" min="0" max="12" step="1.5" value="6" oninput="updateLabParams()" class="w-full" />
+              <p id="ctrl-v-desc" class="text-xs text-slate-400">電壓愈高，給予自由電子的「驅動力」愈強，電子流動愈快，電流愈大。</p>
+            </div>
+
+            <!-- 電阻調節 -->
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+              <div class="flex justify-between items-center">
+                <label for="lab-r-slider" id="ctrl-r-title" class="font-black text-rose-300 text-base">🚧 導線電阻 (Ω)</label>
+                <span id="lab-r-label" class="px-2.5 py-0.5 rounded-lg bg-rose-500/20 text-rose-200 font-bold text-sm">3.0 Ω</span>
+              </div>
+              <input type="range" id="lab-r-slider" min="1" max="10" step="0.5" value="3" oninput="updateLabParams()" class="w-full" />
+
+              <!-- 導線快捷預設（物料/粗幼/長短） -->
+              <div class="pt-1">
+                <div id="wire-preset-heading" class="text-xs font-bold text-slate-400 mb-1.5">快速切換導線規格（課本影響電阻因素）：</div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button onclick="setWirePreset(1.5)" id="wp-1" class="px-2.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-emerald-300 text-left">
+                    🟢 粗短銅線<br/><span class="text-slate-400 font-normal">電阻極小 (1.5 Ω)</span>
+                  </button>
+                  <button onclick="setWirePreset(3.0)" id="wp-2" class="px-2.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-sky-300 text-left">
+                    🔵 標準銅線<br/><span class="text-slate-400 font-normal">電阻較小 (3.0 Ω)</span>
+                  </button>
+                  <button onclick="setWirePreset(6.0)" id="wp-3" class="px-2.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-amber-300 text-left">
+                    🟡 幼長銅線<br/><span class="text-slate-400 font-normal">電阻增大 (6.0 Ω)</span>
+                  </button>
+                  <button onclick="setWirePreset(9.0)" id="wp-4" class="px-2.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-rose-300 text-left">
+                    🔴 幼長鎳鉻線<br/><span class="text-slate-400 font-normal">高電阻發熱 (9.0 Ω)</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 微觀現象即時解說 -->
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-1.5">
+              <div id="lab-obs-title" class="font-black text-emerald-300 text-base">💡 當前實驗室現象觀察</div>
+              <p id="lab-observation" class="text-sm text-slate-200 leading-relaxed">
+                電壓為 6.0 V，電阻為 3.0 Ω，電流為 2.00 A。自由電子穩定流向電池正極，與原子核適度碰撞並使燈泡正常發光。
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 分頁 4：互動概念挑戰 -->
+    <!-- ========================================================= -->
+    <section id="tab-panel-4" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- 左側：6 題課本概念選擇題 -->
+        <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3.5">
+            <div>
+              <h2 id="quiz-heading" class="text-2xl font-black text-white">📝 課本概念挑戰（6 題選擇題）</h2>
+              <p id="quiz-sub" class="text-sm text-slate-400 mt-0.5">涵蓋原子結構、自由電子、電流、電壓與電阻定義</p>
+            </div>
+            <div class="px-4 py-2 rounded-xl bg-sky-500/20 border border-sky-500/40 text-sky-300 font-black text-base">
+              <span id="quiz-score-label">得分：</span><span id="quiz-score">0</span> / 6
+            </div>
+          </div>
+
+          <div id="quiz-container" class="space-y-5"></div>
+
+          <div class="pt-2 flex justify-end">
+            <button onclick="resetQuiz()" id="btn-reset-quiz" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm border border-slate-700 transition">
+              🔄 重新作答所有題目
+            </button>
+          </div>
+        </div>
+
+        <!-- 右側：2 個實驗室參數任務挑戰 -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+            <div class="border-b border-slate-800 pb-3">
+              <h2 id="mission-heading" class="text-2xl font-black text-amber-300">🧪 實驗室實戰任務（2 項）</h2>
+              <p id="mission-sub" class="text-sm text-slate-300 mt-1">前往「分頁 3 實驗室」調校電壓與電阻，完成後按「驗證實驗室狀態」！</p>
+            </div>
+
+            <!-- 任務 1 -->
+            <div id="mission-card-1" class="p-4 rounded-2xl bg-slate-950 border-2 border-slate-800 space-y-3">
+              <div class="flex items-center justify-between">
+                <span id="m1-badge" class="px-2.5 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 font-bold text-xs">任務一：精準控制電流</span>
+                <span id="mission-status-1" class="text-xs font-bold text-slate-400">未完成</span>
+              </div>
+              <p id="m1-desc" class="text-base font-bold text-white leading-snug">
+                請在實驗室中設定一組電壓與電阻，使安培計讀數（電流 I）剛好等於 <span class="text-sky-400 underline">3.00 A</span>（例如：電壓 9.0 V，電阻 3.0 Ω）。
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="switchTab(3)" id="m1-goto" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm">
+                  前往分頁 3 調校 ➔
+                </button>
+                <button onclick="checkMission(1)" id="m1-verify" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm shadow">
+                  ✅ 驗證任務一
+                </button>
+              </div>
+              <p id="mission-feedback-1" class="text-sm hidden"></p>
+            </div>
+
+            <!-- 任務 2 -->
+            <div id="mission-card-2" class="p-4 rounded-2xl bg-slate-950 border-2 border-slate-800 space-y-3">
+              <div class="flex items-center justify-between">
+                <span id="m2-badge" class="px-2.5 py-0.5 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-xs">任務二：高電阻限流挑戰</span>
+                <span id="mission-status-2" class="text-xs font-bold text-slate-400">未完成</span>
+              </div>
+              <p id="m2-desc" class="text-base font-bold text-white leading-snug">
+                保持電池電壓大於 <span class="text-amber-300">6.0 V</span>（有接通電源），但透過增加導線電阻，把電路電流限制在 <span class="text-rose-400 underline">1.00 A 或以下</span>（且大於 0 A）。
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="switchTab(3)" id="m2-goto" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm">
+                  前往分頁 3 調校 ➔
+                </button>
+                <button onclick="checkMission(2)" id="m2-verify" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm shadow">
+                  ✅ 驗證任務二
+                </button>
+              </div>
+              <p id="mission-feedback-2" class="text-sm hidden"></p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer id="app-footer" class="border-t border-slate-800/80 py-4 text-center text-sm text-slate-500">
+    香港初中科學（單元 8《電的使用》）微觀物理教學模擬器・專為課堂投影與互動探究設計
+  </footer>
+
+  <script>
+    // =========================================================
+    // 雙語字典與狀態 (Bilingual i18n: zh / en)
+    // =========================================================
+    let currentLang = 'zh';
+    let currentParticleKey = 'nucleus';
+
+    const I18N = {
+      zh: {
+        docTitle: '初中科學《電的使用》微觀物理模擬器',
+        badge: '香港初中科學・單元 8',
+        mainTitle: '《電的使用》微觀物理模擬器',
+        mainSub: '由原子內部粒子出發，探索自由電子、電流、電壓與電阻的微觀本質',
+        langBtn: 'English',
+        nav1: '1. 原子結構',
+        nav2: '2. 自由電子與導體',
+        nav3: '3. 電壓・電流・電阻',
+        nav4: '4. 互動概念挑戰',
+        p1Heading: '<span class="text-sky-400">⚛️</span> 原子結構模型（質子・中子・電子）',
+        p1Sub: '所有物質都由微小的<strong class="text-amber-300">原子</strong>組成。切換不同元素，觀察中心<strong class="text-rose-400">原子核</strong>與外圍<strong class="text-sky-400">電子</strong>的分佈。',
+        elLabelH: '氫 H',
+        elLabelHe: '氦 He',
+        elLabelC: '碳 C',
+        elLabelCu: '銅 Cu（金屬導體）',
+        viewDual: '🌓 雙視圖並排（2D 平面 + 3D 立體）',
+        view2d: '⭕ 僅顯示 2D 平面軌道圖',
+        view3d: '🌐 僅顯示 3D 立體原子模型',
+        drag3dHint: '💡 3D 視圖可用滑鼠／手指拖曳旋轉',
+        scaleTitle: '課本比例尺度比喻（科學視角）',
+        scaleDesc: '為了方便課堂觀察，畫布中的原子核被放大了數萬倍！<br/>實際上，如果把一顆原子放大到一個<strong class="text-emerald-400">標準足球場</strong>那麼大，位於正中央的<strong class="text-rose-400">原子核</strong>只有球場中央的<strong class="text-amber-300">一粒豆</strong>般大，其餘絕大部分都是空曠的空間！',
+        scaleBack: '返回原子結構模型',
+        orbitsHide: '⭕ 隱藏軌道線',
+        orbitsShow: '⭕ 顯示軌道線',
+        pauseBtn: '⏸️ 暫停運動',
+        resumeBtn: '▶️ 繼續運動',
+        autoRotOn: '🔄 3D 自動旋轉：開',
+        autoRotOff: '🔄 3D 自動旋轉：關',
+        reset3dBtn: '🧭 重設 3D 角度',
+        scaleModalBtn: '🏟️ 「足球場與豆」比例比喻',
+        atomSpeedLabel: '⚡ 電子運行速度：',
+        pInspectHeading: '🔍 點擊查看原子內部粒子性質',
+        pcNucT: '⚛️ 原子核 (Nucleus)',
+        pcNucS: '位於原子正中央・帶正電',
+        pcProT: '🔴 質子 (Proton, +)',
+        pcProS: '在原子核內・帶正電荷',
+        pcNeuT: '⚪ 中子 (Neutron, 0)',
+        pcNeuS: '在原子核內・不帶電荷',
+        pcEleT: '🔵 電子 (Electron, -)',
+        pcEleS: '在核外軌道運行・帶負電',
+        pTableTitle: '📋 原子粒子結構對照表',
+        pTableHead: '<th class="py-2.5 px-3">粒子</th><th class="py-2.5 px-3">位置</th><th class="py-2.5 px-3">電荷</th><th class="py-2.5 px-3">與電學的關係</th>',
+        pTableBody: `
+          <tr><td class="py-2.5 px-3 font-bold text-rose-400">質子 (+)</td><td class="py-2.5 px-3">原子核內</td><td class="py-2.5 px-3 text-rose-300 font-bold">正電 (+)</td><td class="py-2.5 px-3">固定在晶格中，不能自由移動</td></tr>
+          <tr><td class="py-2.5 px-3 font-bold text-slate-300">中子 (0)</td><td class="py-2.5 px-3">原子核內</td><td class="py-2.5 px-3 text-slate-400 font-bold">不帶電 (0)</td><td class="py-2.5 px-3">穩定原子核，不帶電荷</td></tr>
+          <tr class="bg-sky-950/25"><td class="py-2.5 px-3 font-bold text-sky-400">電子 (-)</td><td class="py-2.5 px-3">核外軌道</td><td class="py-2.5 px-3 text-sky-300 font-bold">負電 (-)</td><td class="py-2.5 px-3 text-amber-300 font-medium">最外層電子可擺脫束縛成為<strong>自由電子</strong>！</td></tr>
+        `,
+        canvas2dTitle: '⭕ 2D 平面電子層軌道圖',
+        canvas3dTitle: '🌐 3D 立體原子模型（可拖曳旋轉）',
+        canvasShellNames: ['第1層 (K)', '第2層 (L)', '第3層 (M)', '第4層 (N)'],
+        canvasFreeCandidate: '自由電子候選',
+        canvasNucLabel: (p, n) => `原子核 (${p}p + ${n}n)`,
+        canvasLegendP: '● 質子 (+ 正電)',
+        canvasLegendN: '● 中子 (0 不帶電)',
+        canvasLegendE: '● 電子 (- 負電)',
+        p2Heading: '<span class="text-amber-400">⚡</span> 自由電子與導體・絕緣體的微觀分別',
+        p2Sub: '觀察不同物料中<strong class="text-sky-400">自由電子</strong>的多寡，以及接通電池前後的移動方向。',
+        matBtnCopper: '🟠 銅（優良導電體）',
+        matBtnGraphite: '⚫ 石墨（較弱導電體）',
+        matBtnPlastic: '🔵 塑膠／玻璃（絕緣體）',
+        batNeg: '➖ 電池負極（排斥電子）',
+        batMid: '自由電子受電池驅動：由負極 ➔ 移向正極',
+        batPos: '➕ 電池正極（吸引電子）',
+        noBat: '未接通電池：自由電子朝各方向隨意亂動，沒有淨流動（電流 = 0 A）',
+        legNuc: '帶正電原子核（在固定位置振動）',
+        legFree: '自由電子（可擺脫束縛自由移動）',
+        legBound: '束縛電子（緊緊繞原子核轉動）',
+        latCtrlTitle: '🎛️ 微觀條件控制',
+        latBatTitle: '🔋 接通電池（外加電場）',
+        latBatSub: '提供能量驅動自由電子定向移動',
+        batOn: '已接通 (ON)',
+        batOff: '已斷開 (OFF)',
+        latTempLabel: '🌡️ 溫度／熱能大小',
+        latTempSub: '溫度愈高，原子核振動愈劇烈，電子亂動速度亦加快。',
+        tempLabels: { 1: '低溫 (-50°C)', 2: '室溫 (25°C)', 3: '微熱 (80°C)', 4: '高溫 (200°C)', 5: '極高溫 (500°C)' },
+        btnKnockout: '💥 施加高能量撞擊，擊出自由電子！',
+        latKnockSub: '模擬高電壓或高熱把原本束縛在原子核外的電子撞擊成自由電子。',
+        insulatorCanvasWarn: '絕緣體內沒有自由電子，因此無法形成電流！',
+        def1Badge: '課本定義 1',
+        def1Meta: '符號：<strong class="text-white">I</strong> ｜ 單位：<strong class="text-sky-300">安培 (A)</strong>',
+        def1Title: '電流 (Electric Current)',
+        def1Desc: '<strong class="text-white">電的流動稱為電流。</strong>在金屬中，自由電子受電池驅動由<strong class="text-sky-300">負極往正極</strong>流動，形成電流（傳統電流方向則規定由<strong class="text-amber-300">正極往負極</strong>）。',
+        def1Foot: '📏 量度儀器：<strong class="text-sky-300">安培計 (Ammeter)</strong>（串聯連接）',
+        def2Badge: '課本定義 2',
+        def2Meta: '符號：<strong class="text-white">V</strong> ｜ 單位：<strong class="text-amber-300">伏特 (V)</strong>',
+        def2Title: '電壓 (Voltage)',
+        def2Desc: '代表電源（例如電池）提供給自由電子的<strong class="text-white">能量</strong>，亦可視為使自由電子在電路中流動的<strong class="text-amber-300">「驅動力」</strong>。電源的電壓愈高，電路中的電流便愈大。',
+        def2Foot: '📏 量度儀器：<strong class="text-amber-300">伏特計 (Voltmeter)</strong>（並聯連接）',
+        def3Badge: '課本定義 3',
+        def3Meta: '符號：<strong class="text-white">R</strong> ｜ 單位：<strong class="text-rose-300">歐姆 (Ω)</strong>',
+        def3Title: '電阻 (Resistance)',
+        def3Desc: '<strong class="text-white">物料對電流通過的阻礙能力</strong>（微觀上由自由電子與原子碰撞所致）。電阻愈大，電流愈小；導線<strong class="text-rose-300">愈幼、愈長</strong>，電阻愈大。',
+        def3Foot: '📐 歐姆定律關係：<strong class="text-emerald-300">電流 I = 電壓 V ÷ 電阻 R</strong>',
+        p3Heading: '🔬 導線微觀碰撞與電路即時實驗室',
+        p3Sub: '調節電壓與電阻，同時觀察<strong class="text-sky-300">微觀導線內電子碰撞發熱</strong>與<strong class="text-amber-300">宏觀電路儀表讀數及燈泡亮度</strong>！',
+        dirElectron: '🔵 顯示：自由電子流向 (負 ➔ 正)',
+        dirConv: '🟠 顯示：傳統電流方向 (正 ➔ 負)',
+        slowOff: '🐢 慢動作觀察碰撞：關',
+        slowOn: '🐢 慢動作觀察碰撞：開',
+        roVLabel: '伏特計讀數 (電壓 V)',
+        roRLabel: '導線電阻 (R)',
+        roILabel: '安培計讀數 (電流 I)',
+        ctrlVTitle: '🔋 電池電壓 (V)',
+        ctrlVDesc: '電壓愈高，給予自由電子的「驅動力」愈強，電子流動愈快，電流愈大。',
+        ctrlRTitle: '🚧 導線電阻 (Ω)',
+        wirePresetHeading: '快速切換導線規格（課本影響電阻因素）：',
+        wp1: '🟢 粗短銅線<br/><span class="text-slate-400 font-normal">電阻極小 (1.5 Ω)</span>',
+        wp2: '🔵 標準銅線<br/><span class="text-slate-400 font-normal">電阻較小 (3.0 Ω)</span>',
+        wp3: '🟡 幼長銅線<br/><span class="text-slate-400 font-normal">電阻增大 (6.0 Ω)</span>',
+        wp4: '🔴 幼長鎳鉻線<br/><span class="text-slate-400 font-normal">高電阻發熱 (9.0 Ω)</span>',
+        labObsTitle: '💡 當前實驗室現象觀察',
+        labVCells: (v, c) => `${v.toFixed(1)} V (${c}節電池)`,
+        labObsZero: '電池電壓為 0 V，沒有「驅動力」推動自由電子，自由電子只在原地隨意振動，安培計讀數為 0.00 A，燈泡熄滅。',
+        labObsHigh: (i) => `電壓高且電阻較小，電流高達 ${i.toFixed(2)} A！大量自由電子高速流過並頻繁撞擊原子核，導線明顯發熱（電流的熱效應），燈泡非常明亮！`,
+        labObsLow: (r, i) => `導線電阻較大（${r.toFixed(1)} Ω），對電流的阻礙能力強，電流只有 ${i.toFixed(2)} A，自由電子移動較慢，燈泡較暗。`,
+        labObsNorm: (v, r, i) => `電壓為 ${v.toFixed(1)} V，電阻為 ${r.toFixed(1)} Ω，根據 I = V ÷ R，電流為 ${i.toFixed(2)} A。自由電子穩定流動並使燈泡正常發光。`,
+        labCanvasNeg: '➖ 接電池負極',
+        labCanvasTitle: '🔍 導線內部微觀放大視圖（觀察自由電子與原子核碰撞）',
+        labCanvasPos: '➕ 接電池正極',
+        labCanvasBat: (v) => `電池 ${v.toFixed(1)}V`,
+        labCanvasBulb: '燈泡',
+        labCanvasDirE: '🔵 電子流向（逆時針：負極 ➔ 正極）',
+        labCanvasDirC: '🟠 傳統電流方向（順時針：正極 ➔ 負極）',
+        quizHeading: '📝 課本概念挑戰（6 題選擇題）',
+        quizSub: '涵蓋原子結構、自由電子、電流、電壓與電阻定義',
+        quizScoreLabel: '得分：',
+        btnResetQuiz: '🔄 重新作答所有題目',
+        quizCorrect: '✅ 答對了！',
+        quizWrong: '❌ 再想一想：',
+        missionHeading: '🧪 實驗室實戰任務（2 項）',
+        missionSub: '前往「分頁 3 實驗室」調校電壓與電阻，完成後按「驗證實驗室狀態」！',
+        m1Badge: '任務一：精準控制電流',
+        m2Badge: '任務二：高電阻限流挑戰',
+        mStatusPending: '未完成',
+        mStatusDone: '🎉 已完成',
+        m1Desc: '請在實驗室中設定一組電壓與電阻，使安培計讀數（電流 I）剛好等於 <span class="text-sky-400 underline">3.00 A</span>（例如：電壓 9.0 V，電阻 3.0 Ω）。',
+        m2Desc: '保持電池電壓大於 <span class="text-amber-300">6.0 V</span>（有接通電源），但透過增加導線電阻，把電路電流限制在 <span class="text-rose-400 underline">1.00 A 或以下</span>（且大於 0 A）。',
+        mGoto: '前往分頁 3 調校 ➔',
+        m1Verify: '✅ 驗證任務一',
+        m2Verify: '✅ 驗證任務二',
+        m1Pass: (v, r, i) => `太棒了！你設定了電壓 ${v.toFixed(1)} V、電阻 ${r.toFixed(1)} Ω，成功得出電流 ${i.toFixed(2)} A！`,
+        m1Fail: (v, r, i) => `目前實驗室讀數為：電壓 ${v.toFixed(1)} V、電阻 ${r.toFixed(1)} Ω，電流 = ${i.toFixed(2)} A（尚未等於 3.00 A，請繼續調校！）。`,
+        m2Pass: (v, r, i) => `挑戰成功！在 ${v.toFixed(1)} V 高電壓下，你利用 ${r.toFixed(1)} Ω 高電阻成功把電流限制在 ${i.toFixed(2)} A！`,
+        m2Fail: (v, i) => `目前電壓為 ${v.toFixed(1)} V（需大於 6.0 V），電流為 ${i.toFixed(2)} A（需 ≤ 1.00 A 且 > 0 A）。請調高電壓並調大電阻！`,
+        footer: '香港初中科學（單元 8《電的使用》）微觀物理教學模擬器・專為課堂投影與互動探究設計',
+      },
+      en: {
+        docTitle: 'Junior Science "Making Use of Electricity" Microscopic Simulator',
+        badge: 'HK Junior Science・Unit 8',
+        mainTitle: '"Making Use of Electricity" Microscopic Simulator',
+        mainSub: 'Explore atomic particles, free electrons, electric current, voltage, and resistance at the microscopic level',
+        langBtn: '繁體中文',
+        nav1: '1. Atomic Structure',
+        nav2: '2. Free Electrons & Conductors',
+        nav3: '3. Voltage, Current & Resistance',
+        nav4: '4. Concept Challenge',
+        p1Heading: '<span class="text-sky-400">⚛️</span> Atomic Structure Model (Protons, Neutrons & Electrons)',
+        p1Sub: 'All matter is made of tiny <strong class="text-amber-300">atoms</strong>. Switch elements to observe the central <strong class="text-rose-400">nucleus</strong> and orbiting <strong class="text-sky-400">electrons</strong>.',
+        elLabelH: 'Hydrogen H',
+        elLabelHe: 'Helium He',
+        elLabelC: 'Carbon C',
+        elLabelCu: 'Copper Cu (Conductor)',
+        viewDual: '🌓 Split View (2D Planar + 3D Model)',
+        view2d: '⭕ 2D Planar Shell View Only',
+        view3d: '🌐 3D Atomic Model Only',
+        drag3dHint: '💡 Drag with mouse or touch to rotate 3D atom',
+        scaleTitle: 'Textbook Scale Analogy (Scientific Perspective)',
+        scaleDesc: 'For classroom visibility, the nucleus on screen is enlarged tens of thousands of times!<br/>In reality, if an atom were enlarged to the size of a <strong class="text-emerald-400">standard football stadium</strong>, the <strong class="text-rose-400">nucleus</strong> at the center would only be the size of a <strong class="text-amber-300">single pea</strong>—the rest is mostly empty space!',
+        scaleBack: 'Back to Atomic Model',
+        orbitsHide: '⭕ Hide Orbits',
+        orbitsShow: '⭕ Show Orbits',
+        pauseBtn: '⏸️ Pause Motion',
+        resumeBtn: '▶️ Resume Motion',
+        autoRotOn: '🔄 3D Auto-Rotate: ON',
+        autoRotOff: '🔄 3D Auto-Rotate: OFF',
+        reset3dBtn: '🧭 Reset 3D Angle',
+        scaleModalBtn: '🏟️ "Stadium & Pea" Scale Analogy',
+        atomSpeedLabel: '⚡ Electron Speed:',
+        pInspectHeading: '🔍 Click to Inspect Subatomic Particles',
+        pcNucT: '⚛️ Nucleus',
+        pcNucS: 'At the center・Positively charged',
+        pcProT: '🔴 Proton (+)',
+        pcProS: 'Inside nucleus・Positive charge',
+        pcNeuT: '⚪ Neutron (0)',
+        pcNeuS: 'Inside nucleus・Neutral (no charge)',
+        pcEleT: '🔵 Electron (-)',
+        pcEleS: 'Orbits nucleus・Negative charge',
+        pTableTitle: '📋 Subatomic Particles Comparison Table',
+        pTableHead: '<th class="py-2.5 px-3">Particle</th><th class="py-2.5 px-3">Location</th><th class="py-2.5 px-3">Charge</th><th class="py-2.5 px-3">Role in Electricity</th>',
+        pTableBody: `
+          <tr><td class="py-2.5 px-3 font-bold text-rose-400">Proton (+)</td><td class="py-2.5 px-3">In nucleus</td><td class="py-2.5 px-3 text-rose-300 font-bold">Positive (+)</td><td class="py-2.5 px-3">Fixed in lattice; cannot move freely</td></tr>
+          <tr><td class="py-2.5 px-3 font-bold text-slate-300">Neutron (0)</td><td class="py-2.5 px-3">In nucleus</td><td class="py-2.5 px-3 text-slate-400 font-bold">Neutral (0)</td><td class="py-2.5 px-3">Stabilizes nucleus; carries no charge</td></tr>
+          <tr class="bg-sky-950/25"><td class="py-2.5 px-3 font-bold text-sky-400">Electron (-)</td><td class="py-2.5 px-3">Outer shells</td><td class="py-2.5 px-3 text-sky-300 font-bold">Negative (-)</td><td class="py-2.5 px-3 text-amber-300 font-medium">Outermost electrons can escape as <strong>free electrons</strong>!</td></tr>
+        `,
+        canvas2dTitle: '⭕ 2D Electron Shell Diagram',
+        canvas3dTitle: '🌐 3D Atomic Model (Drag to Rotate)',
+        canvasShellNames: ['Shell 1 (K)', 'Shell 2 (L)', 'Shell 3 (M)', 'Shell 4 (N)'],
+        canvasFreeCandidate: 'Free Electron Candidate',
+        canvasNucLabel: (p, n) => `Nucleus (${p}p + ${n}n)`,
+        canvasLegendP: '● Proton (+)',
+        canvasLegendN: '● Neutron (0)',
+        canvasLegendE: '● Electron (-)',
+        p2Heading: '<span class="text-amber-400">⚡</span> Free Electrons: Conductors vs. Insulators',
+        p2Sub: 'Observe the density of <strong class="text-sky-400">free electrons</strong> in different materials and their motion before and after connecting a battery.',
+        matBtnCopper: '🟠 Copper (Good Conductor)',
+        matBtnGraphite: '⚫ Graphite (Fair Conductor)',
+        matBtnPlastic: '🔵 Plastic / Glass (Insulator)',
+        batNeg: '➖ Negative Terminal (Repels e⁻)',
+        batMid: 'Driven by battery: Free electrons drift from - to +',
+        batPos: '➕ Positive Terminal (Attracts e⁻)',
+        noBat: 'Battery Disconnected: Free electrons move randomly in all directions (Net Current = 0 A)',
+        legNuc: 'Positively charged nucleus (vibrates in fixed position)',
+        legFree: 'Free electron (escapes atom and moves freely)',
+        legBound: 'Bound electron (tightly orbits its nucleus)',
+        latCtrlTitle: '🎛️ Microscopic Controls',
+        latBatTitle: '🔋 Connect Battery (Electric Field)',
+        latBatSub: 'Supplies energy to drive free electrons in one direction',
+        batOn: 'Connected (ON)',
+        batOff: 'Disconnected (OFF)',
+        latTempLabel: '🌡️ Temperature / Thermal Energy',
+        latTempSub: 'Higher temperature causes stronger lattice vibration and faster random electron motion.',
+        tempLabels: { 1: 'Cold (-50°C)', 2: 'Room Temp (25°C)', 3: 'Warm (80°C)', 4: 'Hot (200°C)', 5: 'Very Hot (500°C)' },
+        btnKnockout: '💥 Apply High-Energy Impact to Free Electrons!',
+        latKnockSub: 'Simulates high voltage or intense heat knocking bound electrons loose into free electrons.',
+        insulatorCanvasWarn: 'Insulators have no free electrons, so no electric current can flow!',
+        def1Badge: 'Textbook Definition 1',
+        def1Meta: 'Symbol: <strong class="text-white">I</strong> ｜ Unit: <strong class="text-sky-300">Ampere (A)</strong>',
+        def1Title: 'Electric Current',
+        def1Desc: '<strong class="text-white">A flow of electricity is called an electric current.</strong> In metals, free electrons flow from the <strong class="text-sky-300">negative to positive</strong> terminal (conventional current is defined from <strong class="text-amber-300">positive to negative</strong>).',
+        def1Foot: '📏 Measuring Instrument: <strong class="text-sky-300">Ammeter</strong> (connected in series)',
+        def2Badge: 'Textbook Definition 2',
+        def2Meta: 'Symbol: <strong class="text-white">V</strong> ｜ Unit: <strong class="text-amber-300">Volt (V)</strong>',
+        def2Title: 'Voltage',
+        def2Desc: 'Represents the <strong class="text-white">energy</strong> supplied by a power source (e.g. battery) to free electrons, acting as the <strong class="text-amber-300">"driving force"</strong> pushing them around a circuit. Higher voltage produces a larger current.',
+        def2Foot: '📏 Measuring Instrument: <strong class="text-amber-300">Voltmeter</strong> (connected in parallel)',
+        def3Badge: 'Textbook Definition 3',
+        def3Meta: 'Symbol: <strong class="text-white">R</strong> ｜ Unit: <strong class="text-rose-300">Ohm (Ω)</strong>',
+        def3Title: 'Resistance',
+        def3Desc: '<strong class="text-white">The opposition of a material to the flow of electric current</strong> (caused microscopically by collisions between free electrons and atoms). <strong class="text-rose-300">Thinner and longer</strong> wires have higher resistance.',
+        def3Foot: '📐 Relationship: <strong class="text-emerald-300">Current I = Voltage V ÷ Resistance R</strong>',
+        p3Heading: '🔬 Wire Collision & Live Circuit Laboratory',
+        p3Sub: 'Adjust voltage and resistance to observe <strong class="text-sky-300">microscopic electron collisions & heating</strong> alongside <strong class="text-amber-300">meter readings & bulb brightness</strong>!',
+        dirElectron: '🔵 Showing: Electron Flow (- ➔ +)',
+        dirConv: '🟠 Showing: Conventional Current (+ ➔ -)',
+        slowOff: '🐢 Slow-Motion Collisions: OFF',
+        slowOn: '🐢 Slow-Motion Collisions: ON',
+        roVLabel: 'Voltmeter Reading (Voltage V)',
+        roRLabel: 'Wire Resistance (R)',
+        roILabel: 'Ammeter Reading (Current I)',
+        ctrlVTitle: '🔋 Battery Voltage (V)',
+        ctrlVDesc: 'Higher voltage gives a stronger "driving force" to free electrons, increasing speed and current.',
+        ctrlRTitle: '🚧 Wire Resistance (Ω)',
+        wirePresetHeading: 'Quick Wire Presets (Factors Affecting Resistance):',
+        wp1: '🟢 Thick & Short Copper<br/><span class="text-slate-400 font-normal">Very Low R (1.5 Ω)</span>',
+        wp2: '🔵 Standard Copper<br/><span class="text-slate-400 font-normal">Low R (3.0 Ω)</span>',
+        wp3: '🟡 Thin & Long Copper<br/><span class="text-slate-400 font-normal">Higher R (6.0 Ω)</span>',
+        wp4: '🔴 Thin & Long Nichrome<br/><span class="text-slate-400 font-normal">High R & Heating (9.0 Ω)</span>',
+        labObsTitle: '💡 Live Laboratory Observation',
+        labVCells: (v, c) => `${v.toFixed(1)} V (${c} cells)`,
+        labObsZero: 'Battery voltage is 0 V. With no "driving force", free electrons only vibrate randomly in place. Ammeter reads 0.00 A and the bulb is off.',
+        labObsHigh: (i) => `High voltage and low resistance produce a large current of ${i.toFixed(2)} A! Free electrons flow rapidly and collide frequently with nuclei, heating up the wire and lighting the bulb brightly!`,
+        labObsLow: (r, i) => `High wire resistance (${r.toFixed(1)} Ω) strongly opposes current flow, limiting current to ${i.toFixed(2)} A. Electrons drift slowly and the bulb glows dimly.`,
+        labObsNorm: (v, r, i) => `At ${v.toFixed(1)} V and ${r.toFixed(1)} Ω, Current I = V ÷ R = ${i.toFixed(2)} A. Free electrons flow steadily and light the bulb normally.`,
+        labCanvasNeg: '➖ To Negative Terminal',
+        labCanvasTitle: '🔍 Microscopic View Inside Wire (Free Electron & Nucleus Collisions)',
+        labCanvasPos: '➕ To Positive Terminal',
+        labCanvasBat: (v) => `Battery ${v.toFixed(1)}V`,
+        labCanvasBulb: 'Bulb',
+        labCanvasDirE: '🔵 Electron Flow (Counter-clockwise: - ➔ +)',
+        labCanvasDirC: '🟠 Conventional Current (Clockwise: + ➔ -)',
+        quizHeading: '📝 Concept Challenge (6 Multiple-Choice Questions)',
+        quizSub: 'Covers atomic structure, free electrons, current, voltage, and resistance',
+        quizScoreLabel: 'Score: ',
+        btnResetQuiz: '🔄 Reset All Questions',
+        quizCorrect: '✅ Correct! ',
+        quizWrong: '❌ Think again: ',
+        missionHeading: '🧪 Hands-On Lab Missions (2 Tasks)',
+        missionSub: 'Go to "Tab 3 Laboratory" to adjust voltage and resistance, then click Verify!',
+        m1Badge: 'Mission 1: Precision Current Control',
+        m2Badge: 'Mission 2: High-Resistance Current Limiting',
+        mStatusPending: 'Incomplete',
+        mStatusDone: '🎉 Completed',
+        m1Desc: 'Set a combination of voltage and resistance in the Lab so that the ammeter reading (Current I) equals exactly <span class="text-sky-400 underline">3.00 A</span> (e.g., 9.0 V and 3.0 Ω).',
+        m2Desc: 'Keep battery voltage above <span class="text-amber-300">6.0 V</span> (power on), while increasing wire resistance to limit the current to <span class="text-rose-400 underline">1.00 A or less</span> (and > 0 A).',
+        mGoto: 'Go to Tab 3 Lab ➔',
+        m1Verify: '✅ Verify Mission 1',
+        m2Verify: '✅ Verify Mission 2',
+        m1Pass: (v, r, i) => `Awesome! With Voltage = ${v.toFixed(1)} V and Resistance = ${r.toFixed(1)} Ω, you achieved Current = ${i.toFixed(2)} A!`,
+        m1Fail: (v, r, i) => `Current Lab state: Voltage = ${v.toFixed(1)} V, Resistance = ${r.toFixed(1)} Ω, Current = ${i.toFixed(2)} A (not 3.00 A yet—keep adjusting!).`,
+        m2Pass: (v, r, i) => `Mission accomplished! At high voltage (${v.toFixed(1)} V), you used ${r.toFixed(1)} Ω resistance to limit current to ${i.toFixed(2)} A!`,
+        m2Fail: (v, i) => `Current Voltage is ${v.toFixed(1)} V (must be > 6.0 V) and Current is ${i.toFixed(2)} A (must be ≤ 1.00 A and > 0 A). Increase both V and R!`,
+        footer: 'HK Junior Secondary Science (Unit 8: Making Use of Electricity) Microscopic Simulator・Designed for Interactive Classroom Projection',
+      },
+    };
+
+    // =========================================================
+    // 全局狀態與分頁切換
+    // =========================================================
+    let currentTab = 1;
+
+    function switchTab(tabIndex) {
+      currentTab = tabIndex;
+      for (let i = 1; i <= 4; i++) {
+        const panel = document.getElementById(`tab-panel-${i}`);
+        const btn = document.getElementById(`tab-btn-${i}`);
+        if (i === tabIndex) {
+          panel.classList.remove('hidden');
+          btn.className = 'tab-btn px-3.5 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all flex items-center justify-center gap-1.5 bg-sky-600 text-white shadow-lg shadow-sky-600/30';
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'tab-btn px-3.5 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-all flex items-center justify-center gap-1.5 bg-slate-800 text-slate-300 hover:bg-slate-700';
+        }
+      }
+      setTimeout(resizeAllCanvases, 20);
+    }
+
+    // =========================================================
+    // 分頁 1：原子結構（質子・中子・電子）
+    // =========================================================
+    const ELEMENTS = {
+      H: {
+        symbol: 'H',
+        name: { zh: '氫原子 (Hydrogen)', en: 'Hydrogen Atom (H)' },
+        protons: 1,
+        neutrons: 0,
+        shells: [1],
+        summary: {
+          zh: '1 粒質子、0 粒中子、1 粒電子（整體呈電中性）',
+          en: '1 Proton, 0 Neutrons, 1 Electron (Electrically neutral overall)',
+        },
+      },
+      He: {
+        symbol: 'He',
+        name: { zh: '氦原子 (Helium)', en: 'Helium Atom (He)' },
+        protons: 2,
+        neutrons: 2,
+        shells: [2],
+        summary: {
+          zh: '2 粒質子、2 粒中子、2 粒電子（第一層電子殼已填滿，非常穩定）',
+          en: '2 Protons, 2 Neutrons, 2 Electrons (Full first shell; very stable)',
+        },
+      },
+      C: {
+        symbol: 'C',
+        name: { zh: '碳原子 (Carbon)', en: 'Carbon Atom (C)' },
+        protons: 6,
+        neutrons: 6,
+        shells: [2, 4],
+        summary: {
+          zh: '6 粒質子、6 粒中子、6 粒電子（內層 2 粒，外層 4 粒）',
+          en: '6 Protons, 6 Neutrons, 6 Electrons (Inner shell: 2, Outer shell: 4)',
+        },
+      },
+      Cu: {
+        symbol: 'Cu',
+        name: { zh: '銅原子 (Copper - 金屬導體)', en: 'Copper Atom (Cu - Metal Conductor)' },
+        protons: 29,
+        neutrons: 35,
+        shells: [2, 8, 18, 1],
+        summary: {
+          zh: '29 粒質子、35 粒中子、29 粒電子（最外層有 1 粒極易擺脫束縛的電子！）',
+          en: '29 Protons, 35 Neutrons, 29 Electrons (1 loosely held valence electron in outermost shell!)',
+        },
+      },
+    };
+
+    const PARTICLE_DETAILS = {
+      nucleus: {
+        title: { zh: '⚛️ 原子核 (Nucleus)', en: '⚛️ Nucleus' },
+        charge: { zh: '整體帶正電', en: 'Positively Charged Overall' },
+        chargeClass: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+        titleClass: 'text-amber-300',
+        desc: {
+          zh: '位於原子的正中央，由帶正電的質子和不帶電的中子緊密結合而成（氫原子核只有 1 粒質子）。原子核集中了原子絕大部分的質量，對核外帶負電的電子產生靜電吸引力。',
+          en: 'Located at the very center of an atom, tightly packed with positively charged protons and neutral neutrons (hydrogen has only 1 proton). It contains almost all the atom’s mass and attracts negatively charged electrons.',
+        },
+      },
+      proton: {
+        title: { zh: '🔴 質子 (Proton, +)', en: '🔴 Proton (+)' },
+        charge: { zh: '帶正電荷 (+)', en: 'Positive Charge (+)' },
+        chargeClass: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+        titleClass: 'text-rose-400',
+        desc: {
+          zh: '位於原子核內，每粒質子帶 1 個單位正電荷 (+)。不同元素的原子擁有不同數目的質子（例如氫有 1 粒，銅有 29 粒）。在固體金屬中，質子隨原子核固定在晶格中，不能自由流動。',
+          en: 'Located inside the nucleus, each proton carries one unit of positive charge (+). Different elements have different numbers of protons (e.g., 1 in hydrogen, 29 in copper). In solid metals, protons stay fixed in the lattice.',
+        },
+      },
+      neutron: {
+        title: { zh: '⚪ 中子 (Neutron, 0)', en: '⚪ Neutron (0)' },
+        charge: { zh: '不帶電荷 (0)', en: 'Neutral / No Charge (0)' },
+        chargeClass: 'bg-slate-500/20 text-slate-300 border-slate-500/40',
+        titleClass: 'text-slate-300',
+        desc: {
+          zh: '位於原子核內，與質子緊密靠在一起。中子不帶任何電荷（電中性），主要作用是維持原子核的穩定。',
+          en: 'Located inside the nucleus alongside protons. Neutrons carry no electric charge (electrically neutral) and help hold the nucleus together stably.',
+        },
+      },
+      electron: {
+        title: { zh: '🔵 電子 (Electron, -)', en: '🔵 Electron (-)' },
+        charge: { zh: '帶負電荷 (-)', en: 'Negative Charge (-)' },
+        chargeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+        titleClass: 'text-sky-400',
+        desc: {
+          zh: '質量極小，在原子核外圍的軌道高速環繞運行，帶負電荷 (-)。一般原子中質子數目等於電子數目，因此原子整體呈電中性。在金屬中，最外層電子容易擺脫原子核束縛，成為「自由電子」。',
+          en: 'Extremely tiny particles orbiting the nucleus at high speed, carrying a negative charge (-). Normally, protons equal electrons so an atom is neutral. In metals, outer electrons easily escape to become "free electrons".',
+        },
+      },
+    };
+
+    let selectedElementKey = 'H';
+    let atomViewMode = 'dual';
+    let showAtomOrbits = true;
+    let atomPaused = false;
+    let atomAutoRotate = true;
+    let atomSpeedMult = 1.0;
+    let atomTime = 0;
+    let nucleusParticles = [];
+    let nucleus3DParticles = [];
+
+    let rot3DYaw = 0.45;
+    let rot3DPitch = 0.32;
+    let isDraggingAtom = false;
+    let dragLastX = 0;
+    let dragLastY = 0;
+
+    function buildNucleusLayout(protons, neutrons) {
+      const list = [];
+      for (let i = 0; i < protons; i++) list.push({ type: 'p' });
+      for (let i = 0; i < neutrons; i++) list.push({ type: 'n' });
+      list.sort(() => Math.random() - 0.5);
+
+      const total = list.length;
+      if (total === 1) {
+        return [{ type: 'p', dx: 0, dy: 0 }];
+      }
+      const positioned = [];
+      const maxR = total > 20 ? 24 : total > 6 ? 16 : 10;
+      for (let i = 0; i < total; i++) {
+        const angle = i * 2.39996;
+        const r = maxR * Math.sqrt((i + 0.5) / total);
+        positioned.push({
+          type: list[i].type,
+          dx: Math.cos(angle) * r,
+          dy: Math.sin(angle) * r,
+        });
+      }
+      return positioned;
+    }
+
+    function buildNucleus3DLayout(protons, neutrons) {
+      const list = [];
+      for (let i = 0; i < protons; i++) list.push('p');
+      for (let i = 0; i < neutrons; i++) list.push('n');
+      list.sort(() => Math.random() - 0.5);
+
+      const total = list.length;
+      if (total === 1) {
+        return [{ type: 'p', x: 0, y: 0, z: 0 }];
+      }
+      const pts = [];
+      const maxR = total > 20 ? 22 : total > 6 ? 14 : 9;
+      const goldenRatio = (1 + Math.sqrt(5)) / 2;
+      for (let i = 0; i < total; i++) {
+        const t = (i + 0.5) / total;
+        const r = maxR * Math.cbrt(t);
+        const theta = (2 * Math.PI * i) / goldenRatio;
+        const phi = Math.acos(1 - 2 * t);
+        pts.push({
+          type: list[i],
+          x: r * Math.sin(phi) * Math.cos(theta),
+          y: r * Math.sin(phi) * Math.sin(theta),
+          z: r * Math.cos(phi),
+        });
+      }
+      return pts;
+    }
+
+    function setAtomViewMode(mode) {
+      atomViewMode = mode;
+      ['dual', '2d', '3d'].forEach((m) => {
+        const btn = document.getElementById(`view-btn-${m}`);
+        if (!btn) return;
+        if (m === mode) {
+          btn.className = 'px-3.5 py-2 rounded-lg font-bold text-sm bg-sky-600 text-white shadow shadow-sky-600/30 transition';
+        } else {
+          btn.className = 'px-3.5 py-2 rounded-lg font-bold text-sm bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+        }
+      });
+    }
+
+    function toggleAtomAutoRotate() {
+      atomAutoRotate = !atomAutoRotate;
+      const btn = document.getElementById('btn-atom-autorotate');
+      const t = I18N[currentLang];
+      if (btn) {
+        btn.textContent = atomAutoRotate ? t.autoRotOn : t.autoRotOff;
+        btn.className = atomAutoRotate
+          ? 'px-3.5 py-2 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/40 text-indigo-200 font-bold text-sm border border-indigo-500/50 transition'
+          : 'px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm border border-slate-700 transition';
+      }
+    }
+
+    function resetAtom3DAngle() {
+      rot3DYaw = 0.45;
+      rot3DPitch = 0.32;
+    }
+
+    function updateAtomSpeed(val) {
+      atomSpeedMult = parseFloat(val);
+      const label = document.getElementById('atom-speed-val');
+      if (label) label.textContent = `${atomSpeedMult.toFixed(1)}x`;
+    }
+
+    function selectElement(key) {
+      selectedElementKey = key;
+      const el = ELEMENTS[key];
+      document.getElementById('atom-symbol').textContent = el.symbol;
+      document.getElementById('atom-name').textContent = el.name[currentLang];
+      document.getElementById('atom-summary').textContent = el.summary[currentLang];
+
+      ['H', 'He', 'C', 'Cu'].forEach((k) => {
+        const btn = document.getElementById(`el-btn-${k}`);
+        if (k === key) {
+          btn.className = 'el-btn px-3.5 py-2 rounded-xl font-bold border-2 border-sky-400 bg-sky-500/20 text-white transition';
+        } else {
+          btn.className = 'el-btn px-3.5 py-2 rounded-xl font-bold border-2 border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500 transition';
+        }
+      });
+
+      nucleusParticles = buildNucleusLayout(el.protons, el.neutrons);
+      nucleus3DParticles = buildNucleus3DLayout(el.protons, el.neutrons);
+    }
+
+    function toggleAtomOrbits() {
+      showAtomOrbits = !showAtomOrbits;
+      const t = I18N[currentLang];
+      document.getElementById('btn-atom-orbits').textContent = showAtomOrbits ? t.orbitsHide : t.orbitsShow;
+    }
+
+    function toggleAtomPause() {
+      atomPaused = !atomPaused;
+      const t = I18N[currentLang];
+      const btn = document.getElementById('btn-atom-pause');
+      btn.textContent = atomPaused ? t.resumeBtn : t.pauseBtn;
+    }
+
+    function drawShaded3DSphere(ctx, x, y, radius, mainColor, lightColor, darkColor, alpha = 1) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.15, Math.min(1, alpha));
+      const grad = ctx.createRadialGradient(
+        x - radius * 0.32,
+        y - radius * 0.32,
+        radius * 0.1,
+        x,
+        y,
+        radius
+      );
+      grad.addColorStop(0, lightColor);
+      grad.addColorStop(0.55, mainColor);
+      grad.addColorStop(1, darkColor);
+
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function project3DPoint(x, y, z, cx, cy, fov = 460) {
+      const cosY = Math.cos(rot3DYaw);
+      const sinY = Math.sin(rot3DYaw);
+      const x1 = x * cosY - z * sinY;
+      const z1 = x * sinY + z * cosY;
+
+      const cosX = Math.cos(rot3DPitch);
+      const sinX = Math.sin(rot3DPitch);
+      const y2 = y * cosX - z1 * sinX;
+      const z2 = y * sinX + z1 * cosX;
+
+      const scale = fov / (fov + z2);
+      return {
+        sx: cx + x1 * scale,
+        sy: cy + y2 * scale,
+        z: z2,
+        scale,
+      };
+    }
+
+    function renderAtom2DView(ctx, rx, ry, rw, rh) {
+      const cx = rx + rw / 2;
+      const cy = ry + rh / 2 + 16;
+      const el = ELEMENTS[selectedElementKey];
+      const maxRadius = Math.min(rw, rh) * 0.39;
+      const t = I18N[currentLang];
+      const shellNames = t.canvasShellNames;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 1.5;
+      const badgeW = currentLang === 'en' ? 214 : 192;
+      ctx.beginPath();
+      ctx.roundRect(rx + rw / 2 - badgeW / 2, ry + (atomViewMode === 'dual' ? 68 : 14), badgeW, 28, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(t.canvas2dTitle, rx + rw / 2, ry + (atomViewMode === 'dual' ? 82 : 28));
+      ctx.restore();
+
+      const shellCount = el.shells.length;
+      el.shells.forEach((eCount, sIdx) => {
+        const r = shellCount === 1
+          ? maxRadius * 0.62
+          : maxRadius * (0.35 + (sIdx / (shellCount - 1)) * 0.65);
+
+        if (showAtomOrbits) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          const isOuterValence = selectedElementKey === 'Cu' && sIdx === shellCount - 1;
+          ctx.strokeStyle = isOuterValence ? 'rgba(251, 191, 36, 0.5)' : 'rgba(148, 163, 184, 0.28)';
+          ctx.lineWidth = isOuterValence ? 2.2 : 1.4;
+          ctx.setLineDash(isOuterValence ? [7, 5] : []);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          if (atomViewMode === '2d' || sIdx === shellCount - 1) {
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
+            ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${shellNames[sIdx]}: ${eCount}e⁻`, cx, cy - r - 8);
+          }
+        }
+
+        const speed = (1.5 - sIdx * 0.22) * (sIdx % 2 === 0 ? 1 : -1);
+        for (let i = 0; i < eCount; i++) {
+          const angle = (i / eCount) * Math.PI * 2 + atomTime * speed;
+          const ex = cx + Math.cos(angle) * r;
+          const ey = cy + Math.sin(angle) * r;
+          const isOuterCopper = selectedElementKey === 'Cu' && sIdx === shellCount - 1;
+
+          const grad = ctx.createRadialGradient(ex, ey, 1, ex, ey, isOuterCopper ? 15 : 11);
+          grad.addColorStop(0, isOuterCopper ? 'rgba(251, 191, 36, 0.9)' : 'rgba(56, 189, 248, 0.85)');
+          grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(ex, ey, isOuterCopper ? 15 : 11, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(ex, ey, isOuterCopper ? 7.5 : 6, 0, Math.PI * 2);
+          ctx.fillStyle = isOuterCopper ? '#fbbf24' : '#38bdf8';
+          ctx.fill();
+          ctx.lineWidth = 1.3;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+
+          ctx.fillStyle = '#090d16';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('-', ex, ey - 0.5);
+
+          if (isOuterCopper) {
+            ctx.fillStyle = '#fde68a';
+            ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
+            ctx.fillText(t.canvasFreeCandidate, ex, ey - 16);
+          }
+        }
+      });
+
+      const nucRadius = selectedElementKey === 'Cu' ? 28 : selectedElementKey === 'C' ? 20 : 16;
+      const nucGlow = ctx.createRadialGradient(cx, cy, 4, cx, cy, nucRadius * 1.8);
+      nucGlow.addColorStop(0, 'rgba(244, 63, 94, 0.35)');
+      nucGlow.addColorStop(1, 'rgba(244, 63, 94, 0)');
+      ctx.fillStyle = nucGlow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, nucRadius * 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      const pSize = selectedElementKey === 'Cu' ? 5.5 : 8;
+      nucleusParticles.forEach((np) => {
+        const px = cx + np.dx * 0.85;
+        const py = cy + np.dy * 0.85;
+        ctx.beginPath();
+        ctx.arc(px, py, pSize, 0, Math.PI * 2);
+        if (np.type === 'p') {
+          ctx.fillStyle = '#f43f5e';
+          ctx.fill();
+          ctx.strokeStyle = '#fecdd3';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#94a3b8';
+          ctx.fill();
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      });
+
+      ctx.fillStyle = '#fda4af';
+      ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(t.canvasNucLabel(el.protons, el.neutrons), cx, cy + nucRadius + 18);
+    }
+
+    function renderAtom3DView(ctx, rx, ry, rw, rh) {
+      const cx = rx + rw / 2;
+      const cy = ry + rh / 2 + 16;
+      const el = ELEMENTS[selectedElementKey];
+      const maxRadius = Math.min(rw, rh) * 0.41;
+      const t = I18N[currentLang];
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.strokeStyle = 'rgba(167, 139, 250, 0.55)';
+      ctx.lineWidth = 1.5;
+      const badge3dW = currentLang === 'en' ? 228 : 204;
+      ctx.beginPath();
+      ctx.roundRect(rx + rw / 2 - badge3dW / 2, ry + (atomViewMode === 'dual' ? 68 : 14), badge3dW, 28, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#c4b5fd';
+      ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(t.canvas3dTitle, rx + rw / 2, ry + (atomViewMode === 'dual' ? 82 : 28));
+      ctx.restore();
+
+      const shellCount = el.shells.length;
+      const orbitConfigs = [];
+      let globalOrbIdx = 0;
+
+      el.shells.forEach((eCount, sIdx) => {
+        const r = shellCount === 1
+          ? maxRadius * 0.65
+          : maxRadius * (0.38 + (sIdx / (shellCount - 1)) * 0.62);
+        const isOuterCopper = selectedElementKey === 'Cu' && sIdx === shellCount - 1;
+
+        const subRings = Math.min(eCount, sIdx === 0 ? 1 : sIdx === 1 ? 4 : 6);
+        for (let ring = 0; ring < subRings; ring++) {
+          const tiltX = ((globalOrbIdx * 0.68) % Math.PI) - Math.PI / 2;
+          const tiltZ = ((globalOrbIdx * 1.12) % Math.PI);
+          orbitConfigs.push({
+            radius: r,
+            tiltX,
+            tiltZ,
+            isOuterCopper,
+            sIdx,
+            ringIdx: ring,
+            subRings,
+            eCount,
+          });
+          globalOrbIdx++;
+        }
+      });
+
+      function getOrbitLocal3D(radius, tiltX, tiltZ, theta) {
+        const x0 = Math.cos(theta) * radius;
+        const y0 = Math.sin(theta) * radius;
+        const y1 = y0 * Math.cos(tiltX);
+        const z1 = y0 * Math.sin(tiltX);
+        const x2 = x0 * Math.cos(tiltZ) - y1 * Math.sin(tiltZ);
+        const y2 = x0 * Math.sin(tiltZ) + y1 * Math.cos(tiltZ);
+        return { x: x2, y: y2, z: z1 };
+      }
+
+      if (showAtomOrbits) {
+        orbitConfigs.forEach((orb) => {
+          const segments = 56;
+          for (let i = 0; i < segments; i++) {
+            const t1 = (i / segments) * Math.PI * 2;
+            const t2 = ((i + 1) / segments) * Math.PI * 2;
+            const p1Local = getOrbitLocal3D(orb.radius, orb.tiltX, orb.tiltZ, t1);
+            const p2Local = getOrbitLocal3D(orb.radius, orb.tiltX, orb.tiltZ, t2);
+            const p1 = project3DPoint(p1Local.x, p1Local.y, p1Local.z, cx, cy);
+            const p2 = project3DPoint(p2Local.x, p2Local.y, p2Local.z, cx, cy);
+
+            const isFront = p1.z < 0;
+            ctx.beginPath();
+            ctx.moveTo(p1.sx, p1.sy);
+            ctx.lineTo(p2.sx, p2.sy);
+            if (orb.isOuterCopper) {
+              ctx.strokeStyle = isFront ? 'rgba(251, 191, 36, 0.65)' : 'rgba(251, 191, 36, 0.2)';
+              ctx.lineWidth = isFront ? 2.4 : 1.2;
+            } else {
+              ctx.strokeStyle = isFront ? 'rgba(125, 211, 252, 0.42)' : 'rgba(148, 163, 184, 0.14)';
+              ctx.lineWidth = isFront ? 1.7 : 1.0;
+            }
+            ctx.stroke();
+          }
+        });
+      }
+
+      const renderList = [];
+      const nucScale = selectedElementKey === 'Cu' ? 0.95 : 1.0;
+      const pRadius3D = selectedElementKey === 'Cu' ? 6.2 : 8.8;
+      nucleus3DParticles.forEach((np) => {
+        const proj = project3DPoint(np.x * nucScale, np.y * nucScale, np.z * nucScale, cx, cy);
+        renderList.push({
+          kind: np.type,
+          sx: proj.sx,
+          sy: proj.sy,
+          z: proj.z,
+          r: pRadius3D * proj.scale,
+        });
+      });
+
+      el.shells.forEach((eCount, sIdx) => {
+        const r = shellCount === 1
+          ? maxRadius * 0.65
+          : maxRadius * (0.38 + (sIdx / (shellCount - 1)) * 0.62);
+        const isOuterCopper = selectedElementKey === 'Cu' && sIdx === shellCount - 1;
+        const speed = (1.6 - sIdx * 0.22) * (sIdx % 2 === 0 ? 1 : -1);
+
+        const shellOrbs = orbitConfigs.filter((o) => o.sIdx === sIdx);
+        for (let i = 0; i < eCount; i++) {
+          const orb = shellOrbs[i % shellOrbs.length];
+          const phaseOffset = (Math.floor(i / shellOrbs.length) / Math.ceil(eCount / shellOrbs.length)) * Math.PI * 2;
+          const theta = (i / eCount) * Math.PI * 2 + phaseOffset + atomTime * speed;
+          const localPos = getOrbitLocal3D(r, orb.tiltX, orb.tiltZ, theta);
+          const proj = project3DPoint(localPos.x, localPos.y, localPos.z, cx, cy);
+
+          renderList.push({
+            kind: 'e',
+            isOuterCopper,
+            sx: proj.sx,
+            sy: proj.sy,
+            z: proj.z,
+            r: (isOuterCopper ? 8.2 : 6.8) * proj.scale,
+          });
+        }
+      });
+
+      renderList.sort((a, b) => b.z - a.z);
+
+      const nucGlow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 42);
+      nucGlow.addColorStop(0, 'rgba(244, 63, 94, 0.3)');
+      nucGlow.addColorStop(1, 'rgba(244, 63, 94, 0)');
+      ctx.fillStyle = nucGlow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 42, 0, Math.PI * 2);
+      ctx.fill();
+
+      renderList.forEach((item) => {
+        const depthAlpha = item.z > 0 ? Math.max(0.42, 1 - item.z / 320) : 1.0;
+
+        if (item.kind === 'p') {
+          drawShaded3DSphere(ctx, item.sx, item.sy, item.r, '#f43f5e', '#fecdd3', '#881337', depthAlpha);
+        } else if (item.kind === 'n') {
+          drawShaded3DSphere(ctx, item.sx, item.sy, item.r, '#94a3b8', '#f8fafc', '#334155', depthAlpha);
+        } else if (item.kind === 'e') {
+          ctx.save();
+          ctx.globalAlpha = depthAlpha * 0.75;
+          const eGlow = ctx.createRadialGradient(item.sx, item.sy, 1, item.sx, item.sy, item.r * 2.2);
+          eGlow.addColorStop(0, item.isOuterCopper ? 'rgba(251, 191, 36, 0.85)' : 'rgba(56, 189, 248, 0.85)');
+          eGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = eGlow;
+          ctx.beginPath();
+          ctx.arc(item.sx, item.sy, item.r * 2.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          if (item.isOuterCopper) {
+            drawShaded3DSphere(ctx, item.sx, item.sy, item.r, '#f59e0b', '#fef3c7', '#92400e', depthAlpha);
+          } else {
+            drawShaded3DSphere(ctx, item.sx, item.sy, item.r, '#0ea5e9', '#e0f2fe', '#0369a1', depthAlpha);
+          }
+
+          if (item.r >= 5.5) {
+            ctx.save();
+            ctx.globalAlpha = depthAlpha;
+            ctx.fillStyle = '#090d16';
+            ctx.font = `bold ${Math.round(item.r * 1.4)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('-', item.sx, item.sy - 0.5);
+            ctx.restore();
+          }
+        }
+      });
+
+      const axisOriginX = rx + rw - 44;
+      const axisOriginY = ry + rh - 48;
+      const axes = [
+        { label: 'X', x: 22, y: 0, z: 0, color: '#fb7185' },
+        { label: 'Y', x: 0, y: -22, z: 0, color: '#34d399' },
+        { label: 'Z', x: 0, y: 0, z: 22, color: '#38bdf8' },
+      ];
+      axes.forEach((ax) => {
+        const p = project3DPoint(ax.x, ax.y, ax.z, axisOriginX, axisOriginY, 200);
+        ctx.beginPath();
+        ctx.moveTo(axisOriginX, axisOriginY);
+        ctx.lineTo(p.sx, p.sy);
+        ctx.strokeStyle = ax.color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = ax.color;
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ax.label, p.sx + (p.sx - axisOriginX) * 0.35, p.sy + (p.sy - axisOriginY) * 0.35);
+      });
+    }
+
+    function drawAtomCanvas(dt) {
+      const canvas = document.getElementById('atomCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (w === 0 || h === 0) return;
+
+      if (!atomPaused) {
+        atomTime += dt * atomSpeedMult;
+        if (atomAutoRotate && !isDraggingAtom) {
+          rot3DYaw += dt * 0.45;
+        }
+      }
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (atomViewMode === 'dual') {
+        const halfW = w / 2;
+        renderAtom2DView(ctx, 0, 0, halfW, h);
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(halfW, 64);
+        ctx.lineTo(halfW, h - 38);
+        ctx.stroke();
+        ctx.restore();
+
+        renderAtom3DView(ctx, halfW, 0, halfW, h);
+      } else if (atomViewMode === '2d') {
+        renderAtom2DView(ctx, 0, 0, w, h);
+      } else {
+        renderAtom3DView(ctx, 0, 0, w, h);
+      }
+
+      const t = I18N[currentLang];
+      ctx.save();
+      ctx.fillStyle = 'rgba(9, 13, 22, 0.78)';
+      ctx.fillRect(0, h - 32, w, 32);
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText(t.canvasLegendP, 16, h - 12);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText(t.canvasLegendN, currentLang === 'en' ? 125 : 145, h - 12);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText(t.canvasLegendE, currentLang === 'en' ? 245 : 285, h - 12);
+      ctx.restore();
+    }
+
+    function toggleScaleModal(show) {
+      const overlay = document.getElementById('scale-overlay');
+      if (show) overlay.classList.remove('hidden');
+      else overlay.classList.add('hidden');
+    }
+
+    function selectParticleInfo(type) {
+      currentParticleKey = type;
+      const info = PARTICLE_DETAILS[type];
+      document.getElementById('pd-title').textContent = info.title[currentLang];
+      document.getElementById('pd-title').className = `text-lg font-black ${info.titleClass}`;
+      document.getElementById('pd-charge').textContent = info.charge[currentLang];
+      document.getElementById('pd-charge').className = `px-2.5 py-0.5 rounded-full text-xs font-bold border ${info.chargeClass}`;
+      document.getElementById('pd-desc').textContent = info.desc[currentLang];
+
+      ['nucleus', 'proton', 'neutron', 'electron'].forEach((k) => {
+        const card = document.getElementById(`p-card-${k}`);
+        if (k === type) {
+          card.className = 'p-card text-left p-3 rounded-xl border-2 border-amber-400 bg-amber-500/15 transition';
+        } else {
+          card.className = 'p-card text-left p-3 rounded-xl border-2 border-slate-800 bg-slate-900 hover:border-slate-600 transition';
+        }
+      });
+    }
+
+    // =========================================================
+    // 分頁 2：自由電子與導體
+    // =========================================================
+    const MATERIALS = {
+      copper: {
+        title: { zh: '🟠 銅（優良導電體）', en: '🟠 Copper (Good Electrical Conductor)' },
+        cardClass: 'bg-amber-950/30 border border-amber-500/40 rounded-2xl p-4 space-y-2',
+        titleClass: 'text-lg font-black text-amber-300',
+        desc: {
+          zh: '銅原子的最外層電子受原子核的吸引力較弱，容易擺脫束縛成為「自由電子」。金屬銅內含有海量自由電子，只要接通電池，自由電子便會向正極定向流動，形成顯著電流。',
+          en: 'The outermost electron of a copper atom is weakly attracted by the nucleus and easily escapes as a "free electron". Copper contains huge numbers of free electrons, which drift toward the positive terminal when a battery is connected.',
+        },
+        freeCount: 44,
+        boundPerAtom: 1,
+        driftSpeed: 145,
+      },
+      graphite: {
+        title: { zh: '⚫ 石墨（較弱導電體）', en: '⚫ Graphite (Fair Electrical Conductor)' },
+        cardClass: 'bg-slate-800/60 border border-slate-500/40 rounded-2xl p-4 space-y-2',
+        titleClass: 'text-lg font-black text-slate-200',
+        desc: {
+          zh: '石墨是非金屬中少數能導電的物質。每個碳原子有 1 粒電子可以在層狀結構之間移動，但自由電子密度比金屬銅低，因此導電能力比銅弱。',
+          en: 'Graphite is one of the few non-metals that conducts electricity. Each carbon atom has 1 mobile electron between its layers, though its free-electron density is lower than copper.',
+        },
+        freeCount: 16,
+        boundPerAtom: 2,
+        driftSpeed: 95,
+      },
+      plastic: {
+        title: { zh: '🔵 塑膠／玻璃（絕緣體）', en: '🔵 Plastic / Glass (Electrical Insulator)' },
+        cardClass: 'bg-indigo-950/30 border border-indigo-500/40 rounded-2xl p-4 space-y-2',
+        titleClass: 'text-lg font-black text-indigo-300',
+        desc: {
+          zh: '塑膠與玻璃內部的電子被原子核緊緊束縛在軌道上，幾乎沒有能夠自由移動的「自由電子」。即使接通普通電池，電子也無法脫離原子流動，因此不能導電。',
+          en: 'Electrons in plastic and glass are tightly bound to their nuclei with almost no free electrons. Even when connected to a battery, electrons cannot flow freely, so no current is conducted.',
+        },
+        freeCount: 0,
+        boundPerAtom: 3,
+        driftSpeed: 0,
+      },
+    };
+
+    let currentMatKey = 'copper';
+    let latticeBatteryOn = false;
+    let latticeTemp = 2;
+    let latticeAtoms = [];
+    let freeElectrons = [];
+
+    function initLatticeParticles() {
+      const mat = MATERIALS[currentMatKey];
+      latticeAtoms = [];
+      const cols = 6;
+      const rows = 4;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const boundAngles = [];
+          for (let b = 0; b < mat.boundPerAtom; b++) {
+            boundAngles.push((b / mat.boundPerAtom) * Math.PI * 2 + Math.random());
+          }
+          latticeAtoms.push({
+            nx: (c + 0.5) / cols,
+            ny: 0.22 + (r + 0.5) / rows * 0.68,
+            phase: Math.random() * Math.PI * 2,
+            boundAngles,
+          });
+        }
+      }
+
+      freeElectrons = [];
+      for (let i = 0; i < mat.freeCount; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        freeElectrons.push({
+          x: Math.random(),
+          y: 0.18 + Math.random() * 0.74,
+          vx: Math.cos(ang) * 0.18,
+          vy: Math.sin(ang) * 0.18,
+        });
+      }
+    }
+
+    function setMaterial(key) {
+      currentMatKey = key;
+      const mat = MATERIALS[key];
+      document.getElementById('mat-title').textContent = mat.title[currentLang];
+      document.getElementById('mat-title').className = mat.titleClass;
+      document.getElementById('mat-desc').textContent = mat.desc[currentLang];
+      document.getElementById('material-info-card').className = mat.cardClass;
+
+      ['copper', 'graphite', 'plastic'].forEach((k) => {
+        const btn = document.getElementById(`mat-btn-${k}`);
+        if (k === key) {
+          btn.className = 'mat-btn px-4 py-2.5 rounded-xl font-bold border-2 border-amber-400 bg-amber-500/20 text-white transition';
+        } else {
+          btn.className = 'mat-btn px-4 py-2.5 rounded-xl font-bold border-2 border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500 transition';
+        }
+      });
+
+      initLatticeParticles();
+    }
+
+    function toggleLatticeBattery() {
+      latticeBatteryOn = !latticeBatteryOn;
+      const btn = document.getElementById('btn-lattice-battery');
+      const onBanner = document.getElementById('battery-poles-banner');
+      const offBanner = document.getElementById('no-battery-banner');
+      const t = I18N[currentLang];
+
+      if (latticeBatteryOn) {
+        btn.textContent = t.batOn;
+        btn.className = 'px-4 py-2.5 rounded-xl font-black text-sm bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/30 transition shrink-0';
+        onBanner.classList.remove('hidden');
+        offBanner.classList.add('hidden');
+      } else {
+        btn.textContent = t.batOff;
+        btn.className = 'px-4 py-2.5 rounded-xl font-black text-sm bg-slate-700 text-slate-200 hover:bg-slate-600 transition shrink-0';
+        onBanner.classList.add('hidden');
+        offBanner.classList.remove('hidden');
+      }
+    }
+
+    function updateLatticeTemp(val) {
+      latticeTemp = Number(val);
+      const labels = I18N[currentLang].tempLabels;
+      document.getElementById('temp-val').textContent = labels[latticeTemp];
+    }
+
+    function knockOutElectron() {
+      for (let i = 0; i < 2; i++) {
+        const atom = latticeAtoms[Math.floor(Math.random() * latticeAtoms.length)];
+        const ang = Math.random() * Math.PI * 2;
+        freeElectrons.push({
+          x: atom ? atom.nx : Math.random(),
+          y: atom ? atom.ny : 0.5,
+          vx: Math.cos(ang) * 0.35,
+          vy: Math.sin(ang) * 0.35,
+          flash: 1.0,
+        });
+      }
+      if (freeElectrons.length > 65) {
+        freeElectrons.splice(0, freeElectrons.length - 65);
+      }
+    }
+
+    function drawLatticeCanvas(dt) {
+      const canvas = document.getElementById('latticeCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (w === 0 || h === 0) return;
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (latticeBatteryOn) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.05)';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.14)';
+        ctx.lineWidth = 2;
+        for (let y = 110; y < h - 30; y += 85) {
+          for (let x = 70; x < w - 70; x += 140) {
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + 55, y);
+            ctx.lineTo(x + 45, y - 8);
+            ctx.moveTo(x + 55, y);
+            ctx.lineTo(x + 45, y + 8);
+            ctx.stroke();
+          }
+        }
+      }
+
+      const vibAmp = latticeTemp * 1.4;
+      const timeNow = performance.now() * 0.004 * latticeTemp;
+
+      latticeAtoms.forEach((atom) => {
+        const ax = atom.nx * w + Math.sin(timeNow + atom.phase) * vibAmp;
+        const ay = atom.ny * h + Math.cos(timeNow * 1.1 + atom.phase) * vibAmp;
+
+        if (atom.boundAngles.length > 0) {
+          ctx.beginPath();
+          ctx.arc(ax, ay, 24, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(129, 140, 248, 0.25)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          atom.boundAngles.forEach((bAng, idx) => {
+            const curAng = bAng + performance.now() * 0.003 * (idx % 2 === 0 ? 1 : -1);
+            const bx = ax + Math.cos(curAng) * 24;
+            const by = ay + Math.sin(curAng) * 24;
+            ctx.beginPath();
+            ctx.arc(bx, by, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#818cf8';
+            ctx.fill();
+          });
+        }
+
+        ctx.beginPath();
+        ctx.arc(ax, ay, 14, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.85)';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#fda4af';
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 15px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('+', ax, ay);
+      });
+
+      const mat = MATERIALS[currentMatKey];
+      const thermalSpeed = 0.08 + latticeTemp * 0.055;
+      const drift = latticeBatteryOn ? (mat.driftSpeed / w) : 0;
+
+      freeElectrons.forEach((fe) => {
+        fe.vx += (Math.random() - 0.5) * 0.6 * dt;
+        fe.vy += (Math.random() - 0.5) * 0.6 * dt;
+        const mag = Math.hypot(fe.vx, fe.vy) || 1;
+        fe.vx = (fe.vx / mag) * thermalSpeed;
+        fe.vy = (fe.vy / mag) * thermalSpeed;
+
+        fe.x += (fe.vx + drift) * dt;
+        fe.y += fe.vy * dt;
+
+        if (fe.x > 1.02) fe.x = -0.02;
+        if (fe.x < -0.02) fe.x = 1.02;
+        if (fe.y < 0.16) { fe.y = 0.16; fe.vy = Math.abs(fe.vy); }
+        if (fe.y > 0.94) { fe.y = 0.94; fe.vy = -Math.abs(fe.vy); }
+
+        const px = fe.x * w;
+        const py = fe.y * h;
+
+        if (fe.flash && fe.flash > 0) {
+          fe.flash -= dt * 1.5;
+          ctx.beginPath();
+          ctx.arc(px, py, 20, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(251, 191, 36, ${Math.max(0, fe.flash * 0.6)})`;
+          ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.arc(px, py, 10, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(px, py, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      });
+
+      if (currentMatKey === 'plastic' && freeElectrons.length === 0) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(w / 2 - 230, h - 54, 460, 38);
+        ctx.strokeStyle = '#6366f1';
+        ctx.strokeRect(w / 2 - 230, h - 54, 460, 38);
+        ctx.fillStyle = '#c7d2fe';
+        ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(I18N[currentLang].insulatorCanvasWarn, w / 2, h - 35);
+      }
+    }
+
+    // =========================================================
+    // 分頁 3：電壓・電流・電阻實驗室
+    // =========================================================
+    let labVoltage = 6.0;
+    let labResistance = 3.0;
+    let labElectronFlowMode = true;
+    let labSlowMo = false;
+    let labElectrons = [];
+    let labAtoms = [];
+    let collisionSparks = [];
+
+    function initLabSimulation() {
+      labAtoms = [];
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 7; c++) {
+          labAtoms.push({
+            nx: 0.1 + (c / 6) * 0.8,
+            ny: 0.18 + (r / 2) * 0.24,
+            heat: 0,
+            phase: Math.random() * Math.PI * 2,
+          });
+        }
+      }
+
+      labElectrons = [];
+      for (let i = 0; i < 36; i++) {
+        labElectrons.push({
+          x: Math.random(),
+          y: 0.13 + Math.random() * 0.34,
+          vy: (Math.random() - 0.5) * 0.08,
+          cooldown: 0,
+        });
+      }
+    }
+
+    function updateLabParams() {
+      labVoltage = parseFloat(document.getElementById('lab-v-slider').value);
+      labResistance = parseFloat(document.getElementById('lab-r-slider').value);
+      const current = labResistance > 0 ? labVoltage / labResistance : 0;
+      const t = I18N[currentLang];
+
+      const cells = Math.round(labVoltage / 1.5);
+      document.getElementById('lab-v-label').textContent = t.labVCells(labVoltage, cells);
+      document.getElementById('lab-r-label').textContent = `${labResistance.toFixed(1)} Ω`;
+
+      document.getElementById('readout-v').textContent = `${labVoltage.toFixed(1)} V`;
+      document.getElementById('readout-r').textContent = `${labResistance.toFixed(1)} Ω`;
+      document.getElementById('readout-i').textContent = `${current.toFixed(2)} A`;
+
+      const obs = document.getElementById('lab-observation');
+      if (labVoltage === 0) {
+        obs.textContent = t.labObsZero;
+      } else if (current >= 3.5) {
+        obs.textContent = t.labObsHigh(current);
+      } else if (current <= 1.0) {
+        obs.textContent = t.labObsLow(labResistance, current);
+      } else {
+        obs.textContent = t.labObsNorm(labVoltage, labResistance, current);
+      }
+    }
+
+    function setWirePreset(rVal) {
+      document.getElementById('lab-r-slider').value = rVal;
+      updateLabParams();
+    }
+
+    function toggleCurrentDirMode() {
+      labElectronFlowMode = !labElectronFlowMode;
+      const btn = document.getElementById('btn-dir-mode');
+      const t = I18N[currentLang];
+      if (labElectronFlowMode) {
+        btn.textContent = t.dirElectron;
+        btn.className = 'px-3.5 py-2 rounded-xl bg-sky-600/25 border border-sky-500 text-sky-200 font-bold text-sm hover:bg-sky-600/35 transition';
+      } else {
+        btn.textContent = t.dirConv;
+        btn.className = 'px-3.5 py-2 rounded-xl bg-amber-600/25 border border-amber-500 text-amber-200 font-bold text-sm hover:bg-amber-600/35 transition';
+      }
+    }
+
+    function toggleLabSlowMo() {
+      labSlowMo = !labSlowMo;
+      const btn = document.getElementById('btn-lab-slow');
+      const t = I18N[currentLang];
+      btn.textContent = labSlowMo ? t.slowOn : t.slowOff;
+      btn.className = labSlowMo
+        ? 'px-3.5 py-2 rounded-xl bg-emerald-600/30 border border-emerald-400 text-emerald-200 font-bold text-sm transition'
+        : 'px-3.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-bold text-sm hover:bg-slate-700 transition';
+    }
+
+    function drawLabCanvas(rawDt) {
+      const canvas = document.getElementById('labCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (w === 0 || h === 0) return;
+
+      const dt = labSlowMo ? rawDt * 0.25 : rawDt;
+      const current = labResistance > 0 ? labVoltage / labResistance : 0;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const wireTop = 38;
+      const wireHeight = h * 0.44;
+      const thicknessFactor = Math.max(0.55, 1.15 - (labResistance / 12) * 0.55);
+      const actualH = wireHeight * thicknessFactor;
+      const actualTop = wireTop + (wireHeight - actualH) / 2;
+
+      const heatGlow = Math.min(0.45, (current * current * labResistance) / 160);
+      ctx.fillStyle = `rgba(244, 63, 94, ${0.08 + heatGlow})`;
+      ctx.strokeStyle = heatGlow > 0.22 ? '#fb7185' : '#475569';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(24, actualTop, w - 48, actualH, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      const t = I18N[currentLang];
+      ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText(t.labCanvasNeg, 28, 24);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(t.labCanvasTitle, w / 2, 24);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText(t.labCanvasPos, w - 28, 24);
+
+      const atomDensityRatio = labResistance / 10;
+      labAtoms.forEach((atom, idx) => {
+        if (idx % 2 === 1 && labResistance < 4.5) return;
+
+        atom.heat = Math.max(0, atom.heat - dt * 1.8);
+        const vib = (1 + atom.heat * 5) * (labVoltage > 0 ? 1.5 : 0.4);
+        const ax = atom.nx * (w - 90) + 45 + Math.sin(performance.now() * 0.015 + atom.phase) * vib;
+        const ay = actualTop + 26 + ((atom.ny - 0.18) / 0.24) * (actualH - 52);
+
+        const r = 11 + atomDensityRatio * 4;
+        ctx.beginPath();
+        ctx.arc(ax, ay, r, 0, Math.PI * 2);
+        ctx.fillStyle = atom.heat > 0.2 ? `rgba(251, 146, 60, ${0.7 + atom.heat * 0.3})` : 'rgba(244, 63, 94, 0.78)';
+        ctx.fill();
+        ctx.strokeStyle = atom.heat > 0.2 ? '#fef08a' : '#fda4af';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('+', ax, ay);
+
+        atom._px = ax;
+        atom._py = ay;
+        atom._r = r;
+      });
+
+      const speedX = current * 0.095;
+      labElectrons.forEach((fe) => {
+        if (fe.cooldown > 0) fe.cooldown -= dt;
+
+        if (labVoltage > 0) {
+          fe.x += speedX * dt;
+          fe.y += fe.vy * dt;
+        } else {
+          fe.x += (Math.random() - 0.5) * 0.04 * dt;
+          fe.y += (Math.random() - 0.5) * 0.04 * dt;
+        }
+
+        if (fe.x > 1) fe.x -= 1;
+        if (fe.x < 0) fe.x += 1;
+        if (fe.y < 0.14) { fe.y = 0.14; fe.vy = Math.abs(fe.vy); }
+        if (fe.y > 0.46) { fe.y = 0.46; fe.vy = -Math.abs(fe.vy); }
+
+        const drawX = labElectronFlowMode
+          ? 36 + fe.x * (w - 72)
+          : (w - 36) - fe.x * (w - 72);
+        const drawY = actualTop + 16 + ((fe.y - 0.13) / 0.34) * (actualH - 32);
+
+        if (labVoltage > 0 && fe.cooldown <= 0) {
+          for (let a = 0; a < labAtoms.length; a++) {
+            const atom = labAtoms[a];
+            if (!atom._px) continue;
+            const dist = Math.hypot(drawX - atom._px, drawY - atom._py);
+            if (dist < atom._r + 6) {
+              atom.heat = 1.0;
+              fe.cooldown = 0.35;
+              fe.vy = (Math.random() - 0.5) * 0.25;
+              collisionSparks.push({ x: atom._px, y: atom._py, life: 1.0 });
+              break;
+            }
+          }
+        }
+
+        ctx.beginPath();
+        ctx.arc(drawX, drawY, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = labElectronFlowMode ? '#38bdf8' : '#fbbf24';
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      });
+
+      for (let i = collisionSparks.length - 1; i >= 0; i--) {
+        const sp = collisionSparks[i];
+        sp.life -= dt * 3.0;
+        if (sp.life <= 0) {
+          collisionSparks.splice(i, 1);
+          continue;
+        }
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, (1 - sp.life) * 22 + 6, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(253, 224, 71, ${sp.life})`;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+
+      const cTop = h * 0.59;
+      const cBottom = h - 28;
+      const cLeft = w * 0.16;
+      const cRight = w * 0.84;
+      const cMidX = w * 0.5;
+      const cMidY = (cTop + cBottom) / 2;
+
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(cLeft, cTop, cRight - cLeft, cBottom - cTop);
+
+      ctx.fillStyle = '#0b1120';
+      ctx.fillRect(cLeft - 24, cMidY - 26, 48, 52);
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cLeft - 20, cMidY - 10);
+      ctx.lineTo(cLeft + 20, cMidY - 10);
+      ctx.stroke();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(cLeft - 11, cMidY + 10);
+      ctx.lineTo(cLeft + 11, cMidY + 10);
+      ctx.stroke();
+
+      ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText(t.labCanvasBat(labVoltage), cLeft - 26, cMidY + 4);
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText('+', cLeft - 24, cMidY - 14);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText('-', cLeft - 24, cMidY + 22);
+
+      const bulbX = cMidX;
+      const bulbY = cTop;
+      const brightness = Math.min(1, current / 4.0);
+      if (brightness > 0.02) {
+        const bulbGlow = ctx.createRadialGradient(bulbX, bulbY, 5, bulbX, bulbY, 35 + brightness * 45);
+        bulbGlow.addColorStop(0, `rgba(253, 224, 71, ${0.4 + brightness * 0.55})`);
+        bulbGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = bulbGlow;
+        ctx.beginPath();
+        ctx.arc(bulbX, bulbY, 35 + brightness * 45, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(bulbX, bulbY, 22, 0, Math.PI * 2);
+      ctx.fillStyle = brightness > 0.05 ? `rgba(250, 204, 21, ${0.25 + brightness * 0.75})` : '#1e293b';
+      ctx.fill();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.fillStyle = brightness > 0.4 ? '#0f172a' : '#f8fafc';
+      ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(t.labCanvasBulb, bulbX, bulbY + 1);
+
+      const ampX = cRight;
+      const ampY = cMidY;
+      ctx.beginPath();
+      ctx.arc(ampX, ampY, 23, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.fillText('A', ampX, ampY);
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
+      ctx.fillText(`${current.toFixed(2)} A`, ampX + 28, ampY);
+
+      const voltY = cMidY + 8;
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(bulbX - 65, cTop);
+      ctx.lineTo(bulbX - 65, voltY);
+      ctx.lineTo(bulbX + 65, voltY);
+      ctx.lineTo(bulbX + 65, cTop);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.beginPath();
+      ctx.arc(bulbX, voltY, 20, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText('V', bulbX, voltY);
+
+      if (labVoltage > 0) {
+        const pulse = (performance.now() * 0.002 * Math.max(0.5, current)) % 1;
+        const arrowColor = labElectronFlowMode ? '#38bdf8' : '#fbbf24';
+        const dirText = labElectronFlowMode ? t.labCanvasDirE : t.labCanvasDirC;
+        ctx.fillStyle = arrowColor;
+        ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(dirText, cMidX, cBottom - 10);
+
+        const dotX = labElectronFlowMode
+          ? cLeft + pulse * (cRight - cLeft)
+          : cRight - pulse * (cRight - cLeft);
+        ctx.beginPath();
+        ctx.arc(dotX, cBottom, 6, 0, Math.PI * 2);
+        ctx.fillStyle = arrowColor;
+        ctx.fill();
+      }
+    }
+
+    // =========================================================
+    // 分頁 4：互動概念挑戰（6 題選擇題 + 2 個實驗任務）
+    // =========================================================
+    const QUIZ_DATA = [
+      {
+        q: {
+          zh: '1. 下列哪一項正確描述原子核的組成與電荷性質？',
+          en: '1. Which of the following correctly describes the composition and charge of an atomic nucleus?',
+        },
+        options: {
+          zh: [
+            '由帶正電的質子和帶負電的電子組成，整體呈電中性',
+            '由帶正電的質子和不帶電的中子組成，整體帶正電',
+            '由不帶電的中子和帶負電的電子組成，整體帶負電',
+            '只由帶負電的電子組成',
+          ],
+          en: [
+            'Made of positively charged protons and negatively charged electrons; neutral overall',
+            'Made of positively charged protons and neutral neutrons; positively charged overall',
+            'Made of neutral neutrons and negatively charged electrons; negatively charged overall',
+            'Made only of negatively charged electrons',
+          ],
+        },
+        ans: 1,
+        exp: {
+          zh: '正確！原子核位於原子正中央，由帶正電的質子 (+) 與不帶電的中子 (0) 組成，因此原子核整體帶正電。',
+          en: 'Correct! The nucleus at the center of an atom consists of positively charged protons (+) and neutral neutrons (0), giving it an overall positive charge.',
+        },
+      },
+      {
+        q: {
+          zh: '2. 為什麼銅線能夠導電，而塑膠外皮卻不能導電？',
+          en: '2. Why can a copper wire conduct electricity while its plastic insulation cannot?',
+        },
+        options: {
+          zh: [
+            '銅線內有大量能夠自由移動的「自由電子」，塑膠內的電子則被原子核緊緊束縛',
+            '銅線內的質子能夠自由流動，塑膠內的質子不能流動',
+            '塑膠完全沒有任何電子',
+            '銅原子沒有原子核',
+          ],
+          en: [
+            'Copper has many mobile "free electrons", whereas electrons in plastic are tightly bound to their nuclei',
+            'Protons in copper can flow freely, while protons in plastic cannot',
+            'Plastic has no electrons at all',
+            'Copper atoms do not have a nucleus',
+          ],
+        },
+        ans: 0,
+        exp: {
+          zh: '正確！金屬（如銅）最外層電子受原子核束縛較弱，可脫離成為「自由電子」；塑膠是絕緣體，幾乎沒有自由電子。',
+          en: 'Correct! Metals like copper have loosely held outer electrons that become "free electrons", while plastic is an insulator with virtually no free electrons.',
+        },
+      },
+      {
+        q: {
+          zh: '3. 根據香港初中科學課本，金屬導線中的「自由電子流向」與「傳統電流方向」有何分別？',
+          en: '3. According to the junior science textbook, how does "free electron flow" differ from "conventional current direction" in a metal wire?',
+        },
+        options: {
+          zh: [
+            '兩者都是由電池正極流向負極',
+            '兩者都是由電池負極流向正極',
+            '自由電子由電池負極流向正極；傳統電流方向則規定由電池正極流向負極',
+            '自由電子完全不會移動',
+          ],
+          en: [
+            'Both flow from the positive terminal to the negative terminal',
+            'Both flow from the negative terminal to the positive terminal',
+            'Free electrons flow from negative to positive; conventional current is defined from positive to negative',
+            'Free electrons do not move at all',
+          ],
+        },
+        ans: 2,
+        exp: {
+          zh: '正確！帶負電的自由電子受負極排斥、正極吸引，由負極流向正極；而科學史上早年規定的「傳統電流方向」則是由正極往負極。',
+          en: 'Correct! Negatively charged free electrons are repelled by the negative terminal and attracted to the positive terminal (- to +), while conventional current is defined from + to -.',
+        },
+      },
+      {
+        q: {
+          zh: '4. 在電路中，「電壓 (Voltage)」代表什麼物理意義？量度電壓應使用什麼儀器？',
+          en: '4. What does "Voltage" represent in an electric circuit, and which instrument is used to measure it?',
+        },
+        options: {
+          zh: [
+            '代表導線阻礙電流的能力；使用安培計量度',
+            '代表電源提供給自由電子的能量（驅動力）；使用伏特計量度',
+            '代表每秒通過導線的電子數目；使用歐姆計量度',
+            '代表原子核內的中子數目；使用天平量度',
+          ],
+          en: [
+            'The opposition of a wire to current; measured with an ammeter',
+            'The energy ("driving force") supplied to free electrons by a power source; measured with a voltmeter',
+            'The number of electrons passing per second; measured with an ohmmeter',
+            'The number of neutrons in the nucleus; measured with a balance',
+          ],
+        },
+        ans: 1,
+        exp: {
+          zh: '正確！電壓（單位：伏特 V）代表電源提供給自由電子的能量／驅動力，使用伏特計 (Voltmeter) 並聯量度。',
+          en: 'Correct! Voltage (unit: volt, V) represents the energy or driving force given to free electrons, measured in parallel using a voltmeter.',
+        },
+      },
+      {
+        q: {
+          zh: '5. 微觀上，金屬導線的「電阻 (Resistance)」是由什麼原因引致的？',
+          en: '5. Microscopically, what causes "Resistance" inside a metal wire?',
+        },
+        options: {
+          zh: [
+            '自由電子在導線中流動時，與金屬原子（原子核）發生碰撞所致',
+            '自由電子之間互相吸引而停止不動',
+            '電池內的化學能全部消失',
+            '伏特計阻止了電子通過',
+          ],
+          en: [
+            'Collisions between moving free electrons and vibrating metal atoms (nuclei)',
+            'Free electrons attracting each other and stopping',
+            'Chemical energy inside the battery disappearing completely',
+            'The voltmeter blocking electrons from passing',
+          ],
+        },
+        ans: 0,
+        exp: {
+          zh: '正確！自由電子在導線內移動時會不斷與振動的金屬原子發生碰撞，這正是物料阻礙電流通過（電阻）的微觀成因，亦會使導線發熱。',
+          en: 'Correct! As free electrons move through a wire, they collide with vibrating metal atoms—opposing the flow (resistance) and generating heat.',
+        },
+      },
+      {
+        q: {
+          zh: '6. 保持電池電壓不變，若把一條「粗而短」的銅線換成一條「幼而長」的同材質銅線，電路中的電阻與電流會有什麼變化？',
+          en: '6. Keeping battery voltage constant, if a "thick and short" copper wire is replaced by a "thin and long" copper wire, how do resistance and current change?',
+        },
+        options: {
+          zh: [
+            '電阻減少，電流增大',
+            '電阻增大，電流減少',
+            '電阻與電流均保持不變',
+            '電阻變為零，電流無限大',
+          ],
+          en: [
+            'Resistance decreases and current increases',
+            'Resistance increases and current decreases',
+            'Both resistance and current remain unchanged',
+            'Resistance becomes zero and current becomes infinite',
+          ],
+        },
+        ans: 1,
+        exp: {
+          zh: '正確！導線愈幼、愈長，自由電子通過時發生碰撞的機會愈大，因此電阻增大，導致電路中的電流減少。',
+          en: 'Correct! A thinner and longer wire increases the chance of electron collisions, increasing resistance and decreasing the current.',
+        },
+      },
+    ];
+
+    let userQuizAnswers = new Array(QUIZ_DATA.length).fill(null);
+
+    function renderQuiz() {
+      const container = document.getElementById('quiz-container');
+      container.innerHTML = '';
+      const t = I18N[currentLang];
+
+      QUIZ_DATA.forEach((item, qIdx) => {
+        const chosen = userQuizAnswers[qIdx];
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-3';
+
+        let optionsHtml = '';
+        item.options[currentLang].forEach((optText, oIdx) => {
+          let btnStyle = 'bg-slate-900 border-slate-700 text-slate-200 hover:border-sky-500';
+          if (chosen !== null) {
+            if (oIdx === item.ans) {
+              btnStyle = 'bg-emerald-950/70 border-emerald-400 text-emerald-200 font-bold';
+            } else if (oIdx === chosen && chosen !== item.ans) {
+              btnStyle = 'bg-rose-950/70 border-rose-400 text-rose-200';
+            } else {
+              btnStyle = 'bg-slate-900/50 border-slate-800 text-slate-500';
+            }
+          }
+
+          optionsHtml += `
+            <button onclick="answerQuiz(${qIdx}, ${oIdx})" ${chosen !== null ? 'disabled' : ''}
+              class="w-full text-left px-4 py-3 rounded-xl border-2 text-sm sm:text-base transition ${btnStyle}">
+              <span class="font-black mr-2">${['A', 'B', 'C', 'D'][oIdx]}.</span>${optText}
+            </button>
+          `;
+        });
+
+        let feedbackHtml = '';
+        if (chosen !== null) {
+          const isCorrect = chosen === item.ans;
+          feedbackHtml = `
+            <div class="p-3 rounded-xl text-sm leading-relaxed ${isCorrect ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border border-rose-500/30'}">
+              <strong>${isCorrect ? t.quizCorrect : t.quizWrong}</strong>${item.exp[currentLang]}
+            </div>
+          `;
+        }
+
+        card.innerHTML = `
+          <div class="font-bold text-white text-base sm:text-lg leading-snug">${item.q[currentLang]}</div>
+          <div class="space-y-2">${optionsHtml}</div>
+          ${feedbackHtml}
+        `;
+        container.appendChild(card);
+      });
+
+      const score = userQuizAnswers.reduce((acc, val, idx) => acc + (val === QUIZ_DATA[idx].ans ? 1 : 0), 0);
+      document.getElementById('quiz-score').textContent = score;
+    }
+
+    function answerQuiz(qIdx, oIdx) {
+      if (userQuizAnswers[qIdx] !== null) return;
+      userQuizAnswers[qIdx] = oIdx;
+      renderQuiz();
+    }
+
+    function resetQuiz() {
+      userQuizAnswers = new Array(QUIZ_DATA.length).fill(null);
+      renderQuiz();
+    }
+
+    let missionDoneState = { 1: false, 2: false };
+
+    function checkMission(num) {
+      const current = labResistance > 0 ? labVoltage / labResistance : 0;
+      const fb = document.getElementById(`mission-feedback-${num}`);
+      const status = document.getElementById(`mission-status-${num}`);
+      const card = document.getElementById(`mission-card-${num}`);
+      const t = I18N[currentLang];
+      fb.classList.remove('hidden');
+
+      if (num === 1) {
+        if (Math.abs(current - 3.0) < 0.05) {
+          missionDoneState[1] = true;
+          status.textContent = t.mStatusDone;
+          status.className = 'text-xs font-black text-emerald-400';
+          card.className = 'p-4 rounded-2xl bg-emerald-950/20 border-2 border-emerald-500/60 space-y-3';
+          fb.className = 'text-sm text-emerald-300 font-bold';
+          fb.textContent = t.m1Pass(labVoltage, labResistance, current);
+        } else {
+          fb.className = 'text-sm text-amber-300';
+          fb.textContent = t.m1Fail(labVoltage, labResistance, current);
+        }
+      } else if (num === 2) {
+        if (labVoltage > 6.0 && current > 0 && current <= 1.001) {
+          missionDoneState[2] = true;
+          status.textContent = t.mStatusDone;
+          status.className = 'text-xs font-black text-emerald-400';
+          card.className = 'p-4 rounded-2xl bg-emerald-950/20 border-2 border-emerald-500/60 space-y-3';
+          fb.className = 'text-sm text-emerald-300 font-bold';
+          fb.textContent = t.m2Pass(labVoltage, labResistance, current);
+        } else {
+          fb.className = 'text-sm text-amber-300';
+          fb.textContent = t.m2Fail(labVoltage, current);
+        }
+      }
+    }
+
+    // =========================================================
+    // 語言即時切換函式 (Chinese / English Toggle)
+    // =========================================================
+    function toggleLanguage() {
+      currentLang = currentLang === 'zh' ? 'en' : 'zh';
+      document.documentElement.lang = currentLang === 'zh' ? 'zh-Hant' : 'en';
+      applyLanguage();
+    }
+
+    function applyLanguage() {
+      const t = I18N[currentLang];
+      document.title = t.docTitle;
+
+      // 頂部導覽與語言按鈕
+      document.getElementById('header-badge').textContent = t.badge;
+      document.getElementById('header-title').textContent = t.mainTitle;
+      document.getElementById('header-sub').textContent = t.mainSub;
+      document.getElementById('lang-btn-text').textContent = t.langBtn;
+      document.getElementById('nav-t1').textContent = t.nav1;
+      document.getElementById('nav-t2').textContent = t.nav2;
+      document.getElementById('nav-t3').textContent = t.nav3;
+      document.getElementById('nav-t4').textContent = t.nav4;
+
+      // 分頁 1：原子結構
+      document.getElementById('p1-heading').innerHTML = t.p1Heading;
+      document.getElementById('p1-sub').innerHTML = t.p1Sub;
+      document.getElementById('el-label-H').textContent = t.elLabelH;
+      document.getElementById('el-label-He').textContent = t.elLabelHe;
+      document.getElementById('el-label-C').textContent = t.elLabelC;
+      document.getElementById('el-label-Cu').textContent = t.elLabelCu;
+      document.getElementById('view-btn-dual').textContent = t.viewDual;
+      document.getElementById('view-btn-2d').textContent = t.view2d;
+      document.getElementById('view-btn-3d').textContent = t.view3d;
+      document.getElementById('drag-3d-hint').textContent = t.drag3dHint;
+      document.getElementById('scale-title').textContent = t.scaleTitle;
+      document.getElementById('scale-desc').innerHTML = t.scaleDesc;
+      document.getElementById('scale-back-btn').textContent = t.scaleBack;
+      document.getElementById('btn-atom-orbits').textContent = showAtomOrbits ? t.orbitsHide : t.orbitsShow;
+      document.getElementById('btn-atom-pause').textContent = atomPaused ? t.resumeBtn : t.pauseBtn;
+      document.getElementById('btn-atom-autorotate').textContent = atomAutoRotate ? t.autoRotOn : t.autoRotOff;
+      document.getElementById('btn-atom-reset3d').textContent = t.reset3dBtn;
+      document.getElementById('btn-scale-modal').textContent = t.scaleModalBtn;
+      document.getElementById('atom-speed-label').textContent = t.atomSpeedLabel;
+
+      document.getElementById('p-inspect-heading').textContent = t.pInspectHeading;
+      document.getElementById('pc-nuc-t').textContent = t.pcNucT;
+      document.getElementById('pc-nuc-s').textContent = t.pcNucS;
+      document.getElementById('pc-pro-t').textContent = t.pcProT;
+      document.getElementById('pc-pro-s').textContent = t.pcProS;
+      document.getElementById('pc-neu-t').textContent = t.pcNeuT;
+      document.getElementById('pc-neu-s').textContent = t.pcNeuS;
+      document.getElementById('pc-ele-t').textContent = t.pcEleT;
+      document.getElementById('pc-ele-s').textContent = t.pcEleS;
+      document.getElementById('p-table-title').textContent = t.pTableTitle;
+      document.getElementById('p-table-head').innerHTML = t.pTableHead;
+      document.getElementById('p-table-body').innerHTML = t.pTableBody;
+
+      const el = ELEMENTS[selectedElementKey];
+      document.getElementById('atom-name').textContent = el.name[currentLang];
+      document.getElementById('atom-summary').textContent = el.summary[currentLang];
+      selectParticleInfo(currentParticleKey);
+
+      // 分頁 2：自由電子與導體
+      document.getElementById('p2-heading').innerHTML = t.p2Heading;
+      document.getElementById('p2-sub').innerHTML = t.p2Sub;
+      document.getElementById('mat-btn-copper').textContent = t.matBtnCopper;
+      document.getElementById('mat-btn-graphite').textContent = t.matBtnGraphite;
+      document.getElementById('mat-btn-plastic').textContent = t.matBtnPlastic;
+      document.getElementById('bat-neg-label').textContent = t.batNeg;
+      document.getElementById('bat-mid-label').textContent = t.batMid;
+      document.getElementById('bat-pos-label').textContent = t.batPos;
+      document.getElementById('no-bat-label').textContent = t.noBat;
+      document.getElementById('leg-nucleus').textContent = t.legNuc;
+      document.getElementById('leg-free').textContent = t.legFree;
+      document.getElementById('leg-bound').textContent = t.legBound;
+      document.getElementById('lat-ctrl-title').textContent = t.latCtrlTitle;
+      document.getElementById('lat-bat-title').textContent = t.latBatTitle;
+      document.getElementById('lat-bat-sub').textContent = t.latBatSub;
+      document.getElementById('btn-lattice-battery').textContent = latticeBatteryOn ? t.batOn : t.batOff;
+      document.getElementById('lat-temp-label').textContent = t.latTempLabel;
+      document.getElementById('lat-temp-sub').textContent = t.latTempSub;
+      document.getElementById('temp-val').textContent = t.tempLabels[latticeTemp];
+      document.getElementById('btn-knockout').textContent = t.btnKnockout;
+      document.getElementById('lat-knock-sub').textContent = t.latKnockSub;
+      const mat = MATERIALS[currentMatKey];
+      document.getElementById('mat-title').textContent = mat.title[currentLang];
+      document.getElementById('mat-desc').textContent = mat.desc[currentLang];
+
+      // 分頁 3：電壓・電流・電阻
+      document.getElementById('def1-badge').textContent = t.def1Badge;
+      document.getElementById('def1-meta').innerHTML = t.def1Meta;
+      document.getElementById('def1-title').textContent = t.def1Title;
+      document.getElementById('def1-desc').innerHTML = t.def1Desc;
+      document.getElementById('def1-foot').innerHTML = t.def1Foot;
+
+      document.getElementById('def2-badge').textContent = t.def2Badge;
+      document.getElementById('def2-meta').innerHTML = t.def2Meta;
+      document.getElementById('def2-title').textContent = t.def2Title;
+      document.getElementById('def2-desc').innerHTML = t.def2Desc;
+      document.getElementById('def2-foot').innerHTML = t.def2Foot;
+
+      document.getElementById('def3-badge').textContent = t.def3Badge;
+      document.getElementById('def3-meta').innerHTML = t.def3Meta;
+      document.getElementById('def3-title').textContent = t.def3Title;
+      document.getElementById('def3-desc').innerHTML = t.def3Desc;
+      document.getElementById('def3-foot').innerHTML = t.def3Foot;
+
+      document.getElementById('p3-heading').textContent = t.p3Heading;
+      document.getElementById('p3-sub').innerHTML = t.p3Sub;
+      document.getElementById('btn-dir-mode').textContent = labElectronFlowMode ? t.dirElectron : t.dirConv;
+      document.getElementById('btn-lab-slow').textContent = labSlowMo ? t.slowOn : t.slowOff;
+      document.getElementById('ro-v-label').textContent = t.roVLabel;
+      document.getElementById('ro-r-label').textContent = t.roRLabel;
+      document.getElementById('ro-i-label').textContent = t.roILabel;
+      document.getElementById('ctrl-v-title').textContent = t.ctrlVTitle;
+      document.getElementById('ctrl-v-desc').textContent = t.ctrlVDesc;
+      document.getElementById('ctrl-r-title').textContent = t.ctrlRTitle;
+      document.getElementById('wire-preset-heading').textContent = t.wirePresetHeading;
+      document.getElementById('wp-1').innerHTML = t.wp1;
+      document.getElementById('wp-2').innerHTML = t.wp2;
+      document.getElementById('wp-3').innerHTML = t.wp3;
+      document.getElementById('wp-4').innerHTML = t.wp4;
+      document.getElementById('lab-obs-title').textContent = t.labObsTitle;
+      updateLabParams();
+
+      // 分頁 4：互動概念挑戰
+      document.getElementById('quiz-heading').textContent = t.quizHeading;
+      document.getElementById('quiz-sub').textContent = t.quizSub;
+      document.getElementById('quiz-score-label').textContent = t.quizScoreLabel;
+      document.getElementById('btn-reset-quiz').textContent = t.btnResetQuiz;
+      renderQuiz();
+
+      document.getElementById('mission-heading').textContent = t.missionHeading;
+      document.getElementById('mission-sub').textContent = t.missionSub;
+      document.getElementById('m1-badge').textContent = t.m1Badge;
+      document.getElementById('m2-badge').textContent = t.m2Badge;
+      document.getElementById('mission-status-1').textContent = missionDoneState[1] ? t.mStatusDone : t.mStatusPending;
+      document.getElementById('mission-status-2').textContent = missionDoneState[2] ? t.mStatusDone : t.mStatusPending;
+      document.getElementById('m1-desc').innerHTML = t.m1Desc;
+      document.getElementById('m2-desc').innerHTML = t.m2Desc;
+      document.getElementById('m1-goto').textContent = t.mGoto;
+      document.getElementById('m2-goto').textContent = t.mGoto;
+      document.getElementById('m1-verify').textContent = t.m1Verify;
+      document.getElementById('m2-verify').textContent = t.m2Verify;
+      if (!document.getElementById('mission-feedback-1').classList.contains('hidden')) checkMission(1);
+      if (!document.getElementById('mission-feedback-2').classList.contains('hidden')) checkMission(2);
+
+      document.getElementById('app-footer').textContent = t.footer;
+    }
+
+    // =========================================================
+    // 高解析度 Canvas 自適應與主動畫迴圈
+    // =========================================================
+    function resizeCanvas(canvas) {
+      if (!canvas || !canvas.parentElement) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function resizeAllCanvases() {
+      resizeCanvas(document.getElementById('atomCanvas'));
+      resizeCanvas(document.getElementById('latticeCanvas'));
+      resizeCanvas(document.getElementById('labCanvas'));
+    }
+
+    let lastTimestamp = 0;
+    function mainLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      if (currentTab === 1) drawAtomCanvas(dt);
+      else if (currentTab === 2) drawLatticeCanvas(dt);
+      else if (currentTab === 3) drawLabCanvas(dt);
+
+      requestAnimationFrame(mainLoop);
+    }
+
+    window.addEventListener('resize', resizeAllCanvases);
+
+    function setupAtom3DInteraction() {
+      const canvas = document.getElementById('atomCanvas');
+      if (!canvas) return;
+
+      canvas.addEventListener('mousedown', (e) => {
+        isDraggingAtom = true;
+        dragLastX = e.clientX;
+        dragLastY = e.clientY;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDraggingAtom) return;
+        const dx = e.clientX - dragLastX;
+        const dy = e.clientY - dragLastY;
+        dragLastX = e.clientX;
+        dragLastY = e.clientY;
+        rot3DYaw += dx * 0.012;
+        rot3DPitch = Math.max(-1.35, Math.min(1.35, rot3DPitch + dy * 0.012));
+      });
+
+      window.addEventListener('mouseup', () => {
+        isDraggingAtom = false;
+      });
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          isDraggingAtom = true;
+          dragLastX = e.touches[0].clientX;
+          dragLastY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (!isDraggingAtom || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - dragLastX;
+        const dy = e.touches[0].clientY - dragLastY;
+        dragLastX = e.touches[0].clientX;
+        dragLastY = e.touches[0].clientY;
+        rot3DYaw += dx * 0.012;
+        rot3DPitch = Math.max(-1.35, Math.min(1.35, rot3DPitch + dy * 0.012));
+      }, { passive: true });
+
+      canvas.addEventListener('touchend', () => {
+        isDraggingAtom = false;
+      });
+    }
+
+    window.onload = function () {
+      selectElement('H');
+      setupAtom3DInteraction();
+      initLatticeParticles();
+      initLabSimulation();
+      updateLabParams();
+      renderQuiz();
+      resizeAllCanvases();
+      requestAnimationFrame(mainLoop);
+    };
+  </script>
+</body>
+</html>
